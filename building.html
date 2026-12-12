@@ -1,0 +1,1984 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<script src="./static-api.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="./brand/elyaro-mark.svg">
+<title>Elyaro Energy — 3D bina rəqəmsal əkizi</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --surface-0: #0b0e12;
+    --surface-1: #12161c;
+    --surface-2: #1a1f27;
+    --surface-3: #232a34;
+    --border: #2a313c;
+    --text-primary: #eef1f5;
+    --text-secondary: #949eab;
+    --accent: #338ced;
+    --danger: #eb6263;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--surface-0); color: var(--text-primary);
+    font-family: Inter, system-ui, sans-serif; font-size: 13px; overflow: hidden; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .app { display: grid; grid-template-columns: 280px 1fr 330px; height: 100vh; }
+  .app.collapsed { grid-template-columns: 0 1fr 0; }
+  .app.collapsed .panel { display: none; }
+  .panel { background: var(--surface-1); border-right: 1px solid var(--border); overflow-y: auto; min-width: 0; }
+  .panel.right { border-right: none; border-left: 1px solid var(--border); }
+  .panel-section { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+  .panel-title { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--text-secondary); margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .brand { font-size: 16px; font-weight: 700; margin: 0; }
+  .brand-sub { color: var(--text-secondary); margin: 2px 0 0; font-size: 12px; }
+  label.field { display: grid; gap: 4px; margin-bottom: 8px; color: var(--text-secondary); font-size: 12px; }
+  input[type=text], input[type=number], select, textarea {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; width: 100%; min-width: 0; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  input[type=range] { accent-color: var(--accent); width: 100%; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn { background: var(--surface-3); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; cursor: pointer; white-space: nowrap; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.danger:hover { border-color: var(--danger); color: var(--danger); }
+  .btn.small { padding: 3px 7px; font-size: 12px; }
+  .btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .floor-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .floor-item { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 6px; background: var(--surface-2);
+    border: 1px solid transparent; cursor: pointer; }
+  .floor-item.active { border-color: var(--accent); }
+  .floor-item .floor-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .floor-item .floor-meta { color: var(--text-secondary); font-size: 11px; }
+  .icon-btn { background: none; border: none; color: var(--text-secondary); cursor: pointer; padding: 2px 4px; border-radius: 4px; }
+  .icon-btn:hover { color: var(--text-primary); background: var(--surface-3); }
+  .type-row { display: grid; grid-template-columns: 26px 1fr 60px 24px; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .type-row input[type=color] { width: 26px; height: 26px; border: none; padding: 0; background: none; cursor: pointer; }
+  .stage { position: relative; min-width: 0; }
+  #canvas-host { position: absolute; inset: 0; }
+  .toolbar { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; pointer-events: none; z-index: 3; }
+  .toolbar > * { pointer-events: auto; }
+  .chip { background: rgba(18,22,28,.88); backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; display: flex; gap: 8px; align-items: center; }
+  .chip input[type=range] { width: 100px; }
+  .chip label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  .segmented { display: flex; background: var(--surface-2); border-radius: 6px; padding: 2px; }
+  .segmented button { background: none; border: none; padding: 4px 9px; border-radius: 4px; cursor: pointer; color: var(--text-secondary); }
+  .segmented button.on { background: var(--surface-3); color: var(--text-primary); }
+  .legend { position: absolute; left: 12px; bottom: 12px; background: rgba(18,22,28,.88); backdrop-filter: blur(8px); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px; max-width: 380px; z-index: 3; }
+  .legend-title { font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; }
+  .legend-items { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+  .legend-item { display: flex; gap: 6px; align-items: center; font-size: 12px; }
+  .swatch { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .ramp { height: 10px; width: 220px; border-radius: 3px; }
+  .ramp-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-secondary); margin-top: 4px; width: 220px; }
+  .note { position: absolute; right: 12px; bottom: 12px; font-size: 11px; color: var(--text-secondary); background: rgba(18,22,28,.82);
+    border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; max-width: 290px; z-index: 3; }
+  .tooltip { position: absolute; pointer-events: none; background: rgba(11,14,18,.95); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 9px; font-size: 12px; display: none; white-space: nowrap; z-index: 6; }
+  .tooltip strong { display: block; font-size: 13px; }
+  .tooltip span { color: var(--text-secondary); }
+  .floor-label { font-size: 11px; color: var(--text-primary); background: rgba(11,14,18,.72); border-left: 2px solid var(--accent);
+    padding: 2px 7px; border-radius: 3px; white-space: nowrap; pointer-events: none; }
+  .floor-label small { color: var(--text-secondary); margin-left: 6px; }
+  .room-label { font-size: 11px; color: #fff; background: rgba(11,14,18,.78); padding: 2px 6px; border-radius: 4px; pointer-events: none; white-space: nowrap; }
+  .room-label.alert { background: rgba(200,40,40,.85); }
+  .empty { color: var(--text-secondary); line-height: 1.5; margin: 0; }
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .stat { background: var(--surface-2); border-radius: 6px; padding: 8px; }
+  .stat .stat-label { font-size: 11px; color: var(--text-secondary); }
+  .stat .stat-value { font-size: 16px; font-weight: 600; margin-top: 2px; }
+  table.devices { width: 100%; border-collapse: collapse; }
+  table.devices th { text-align: left; font-weight: 500; color: var(--text-secondary); font-size: 11px; padding: 0 4px 4px; }
+  table.devices td { padding: 2px; }
+  table.devices input { padding: 4px 6px; }
+  .room-list-item { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 5px; cursor: pointer; }
+  .room-list-item:hover { background: var(--surface-2); }
+  .room-list-item .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .room-list-item .meta { color: var(--text-secondary); font-size: 11px; }
+  .alert-dot { width: 8px; height: 8px; border-radius: 50%; background: #ff4d4d; box-shadow: 0 0 6px #ff4d4d; flex: none; }
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: center; justify-content: center; z-index: 20; }
+  .modal-backdrop.open { display: flex; }
+  .modal { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; width: min(760px, 92vw); padding: 16px; display: grid; gap: 10px; }
+  .modal textarea { height: 50vh; font-family: ui-monospace, monospace; font-size: 12px; resize: vertical; }
+  .modal-status { color: var(--text-secondary); font-size: 12px; min-height: 16px; }
+  .finding-card { background: var(--surface-2); border-left: 3px solid var(--danger); border-radius: 6px; padding: 8px 10px; margin-bottom: 8px; }
+  .finding-card b { display: block; margin-bottom: 2px; }
+  .finding-card small { color: var(--text-secondary); display: block; line-height: 1.45; }
+  .finding-card .kwh { color: #ff8a8a; font-weight: 600; }
+  .loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); z-index: 1; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/build/three.module.js",
+  "three/addons/": "./vendor/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="panel" id="left-panel">
+    <div class="panel-section">
+      <p class="brand">Theta · Bina Əkizi</p>
+      <p class="brand-sub">Redaktə edilə bilən 3D bina modeli</p>
+    </div>
+    <div class="panel-section" id="building-section"></div>
+    <div class="panel-section">
+      <div class="panel-title">Mərtəbələr <button class="btn small" id="add-floor-button">+ Mərtəbə</button></div>
+      <ul class="floor-list" id="floor-list"></ul>
+    </div>
+    <div class="panel-section">
+      <div class="panel-title">Otaq tipləri <button class="btn small" id="add-type-button">+ Tip</button></div>
+      <div id="room-type-list"></div>
+    </div>
+    <div class="panel-section">
+      <div class="panel-title">Model</div>
+      <div class="btn-row">
+        <button class="btn" id="open-json-button">JSON import / export</button>
+        <button class="btn danger" id="reset-model-button">Nümunəyə qaytar</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <div class="loading" id="loading">3D səhnə yüklənir…</div>
+    <div id="canvas-host"></div>
+    <div class="toolbar">
+      <div class="chip">
+        <div class="segmented" id="view-mode-switch">
+          <button data-view="exterior">Xarici</button>
+          <button data-view="cutaway" class="on">Kəsik</button>
+          <button data-view="floor">Mərtəbə</button>
+        </div>
+      </div>
+      <div class="chip">
+        <div class="segmented" id="color-mode-switch">
+          <button data-mode="type" class="on">Otaq tipi</button>
+          <button data-mode="energy">Enerji</button>
+          <button data-mode="intensity">kVt·saat/m²</button>
+          <button data-mode="anomaly">Anomaliya</button>
+        </div>
+      </div>
+      <div class="chip">Aralıq <input type="range" id="explode-slider" min="0" max="10" step="0.5" value="3"></div>
+      <div class="chip"><label><input type="checkbox" id="auto-rotate-checkbox" checked> Fırlanma</label></div>
+      <div class="chip"><label><input type="checkbox" id="effects-checkbox" checked> Effektlər</label></div>
+      <button class="btn chip" id="reset-camera-button">Kamera</button>
+      <button class="btn chip" id="presentation-button" title="Panelləri gizlət">Təqdimat rejimi</button>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="note" id="note">Nümunə model: real mərtəbə planı verilməyib. Otaqlar sahəyə nisbətdə avtomatik düzülür, mebel insan sayına görə yerləşir. Enerji dəyərləri nümunədir.</div>
+    <div class="tooltip" id="tooltip"></div>
+  </main>
+
+  <aside class="panel right" id="right-panel"></aside>
+</div>
+
+<div class="modal-backdrop" id="json-modal">
+  <div class="modal">
+    <div class="panel-title" style="margin:0">Bina modeli (JSON) <button class="icon-btn" id="close-json-button">✕</button></div>
+    <textarea id="json-textarea" spellcheck="false"></textarea>
+    <div class="btn-row">
+      <button class="btn" id="copy-json-button">Kopyala</button>
+      <label class="btn">Fayldan yüklə<input type="file" id="json-file-input" accept=".json,application/json" hidden></label>
+      <button class="btn primary" id="apply-json-button">Tətbiq et</button>
+    </div>
+    <div class="modal-status" id="json-status"></div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+/* =========================================================
+   1. NÜMUNƏ MODEL (A binası). Bütün dəyərlər redaktə olunur.
+   ========================================================= */
+let idCounter = 1;
+function createId(prefix) {
+  idCounter = idCounter + 1;
+  return prefix + '-' + Date.now().toString(36) + '-' + idCounter;
+}
+
+/* Otaqdakı mebel/avadanlıq vizualı. "auto" = ad və tipə görə avtomatik seçilir */
+const visualStyleOptions = [
+  { value: 'auto', label: 'Avtomatik' },
+  { value: 'office', label: 'Açıq ofis (masalar)' },
+  { value: 'cabinet', label: 'Kabinet' },
+  { value: 'meeting', label: 'İclas masası' },
+  { value: 'canteen', label: 'Yeməkxana' },
+  { value: 'lobby', label: 'Lobbi / qəbul' },
+  { value: 'server', label: 'Server rəfləri' },
+  { value: 'chiller', label: 'Çiller qurğuları' },
+  { value: 'ahu', label: 'AHU ventilyasiya' },
+  { value: 'boiler', label: 'Qazanxana' },
+  { value: 'electrical', label: 'Elektrik şkafları' },
+  { value: 'storage', label: 'Anbar rəfləri' },
+  { value: 'security', label: 'Mühafizə postu' },
+  { value: 'none', label: 'Boş' }
+];
+
+function createSampleModel() {
+  const roomTypes = [
+    { id: 'open-office', name: 'Açıq ofis',     color: '#338ced', intensityKwhPerSquareMeter: 60 },
+    { id: 'cabinet',     name: 'Kabinet',       color: '#9887ef', intensityKwhPerSquareMeter: 55 },
+    { id: 'meeting',     name: 'İclas otağı',   color: '#00a888', intensityKwhPerSquareMeter: 45 },
+    { id: 'lobby',       name: 'Lobbi / qəbul', color: '#d28e05', intensityKwhPerSquareMeter: 40 },
+    { id: 'canteen',     name: 'Yeməkxana',     color: '#e76624', intensityKwhPerSquareMeter: 90 },
+    { id: 'server',      name: 'Server otağı',  color: '#eb6263', intensityKwhPerSquareMeter: 900 },
+    { id: 'technical',   name: 'Texniki otaq',  color: '#0aac23', intensityKwhPerSquareMeter: 250 },
+    { id: 'security',    name: 'Mühafizə',      color: '#e24d8b', intensityKwhPerSquareMeter: 70 },
+    { id: 'corridor',    name: 'Dəhliz / WC',   color: '#6b7280', intensityKwhPerSquareMeter: 20 }
+  ];
+  function room(name, typeId, area, people, devices, anomalyLevel) {
+    const roomType = roomTypes.find(function (type) { return type.id === typeId; });
+    return {
+      id: createId('room'), name: name, typeId: typeId, area: area, people: people,
+      energyKwhPerYear: Math.round(area * roomType.intensityKwhPerSquareMeter),
+      anomalyLevel: anomalyLevel || 0, visualStyle: 'auto', devices: devices || []
+    };
+  }
+  function device(name, powerKw, hoursPerDay) {
+    return { id: createId('device'), name: name, powerKw: powerKw, hoursPerDay: hoursPerDay };
+  }
+
+  const floors = [];
+  floors.push({ id: createId('floor'), name: 'Zirzəmi', kind: 'basement', rooms: [
+    room('Qazanxana', 'technical', 420, 1, [device('Dövriyyə nasosu', 15, 14), device('Qazan idarəetmə', 2, 24)], 0.35),
+    room('Server otağı', 'server', 180, 0, [device('Dəqiq kondisioner', 18, 24), device('Server rəfləri', 25, 24), device('UPS', 4, 24)], 0.25),
+    room('Elektrik paylayıcı', 'technical', 180, 0, [device('Transformator itkisi', 3, 24)]),
+    room('Anbar', 'corridor', 900, 0, [device('İşıqlandırma', 3, 4)]),
+    room('Dəhliz', 'corridor', 645, 0, [device('İşıqlandırma', 2, 24)])
+  ]});
+  floors.push({ id: createId('floor'), name: '1-ci mərtəbə', kind: 'normal', rooms: [
+    room('Lobbi', 'lobby', 520, 20, [device('İşıqlandırma', 6, 14), device('Turniketlər', 1, 24)]),
+    room('Mühafizə postu', 'security', 90, 3, [device('Kamera sistemi', 2, 24), device('Kondisioner', 3, 24)]),
+    room('Yeməkxana', 'canteen', 620, 120, [device('Mətbəx avadanlığı', 30, 6), device('Soyuducular', 6, 24)]),
+    room('Konfrans zalı', 'meeting', 420, 40, [device('Proyektor və səs', 3, 4)]),
+    room('Dəhliz / WC', 'corridor', 675, 0, [device('İşıqlandırma', 3, 14)])
+  ]});
+  for (let floorNumber = 2; floorNumber <= 7; floorNumber = floorNumber + 1) {
+    floors.push({ id: createId('floor'), name: floorNumber + '-ci mərtəbə', kind: 'normal', rooms: [
+      room('Açıq ofis A', 'open-office', 720, 64, [device('Kompüterlər', 18, 10), device('İşıqlandırma', 7, 11)], floorNumber === 5 ? 0.5 : 0),
+      room('Açıq ofis B', 'open-office', 560, 48, [device('Kompüterlər', 14, 10), device('İşıqlandırma', 5, 11)]),
+      room('Rəhbər kabineti', 'cabinet', 140, 1, [device('Fərdi qızdırıcı', 2, 6), device('Kondisioner', 3, 8)], floorNumber === 3 ? 0.6 : 0),
+      room('Kabinetlər', 'cabinet', 360, 8, [device('Kompüterlər', 4, 10)]),
+      room('İclas otağı', 'meeting', 120, 10, [device('Ekran', 0.5, 4)]),
+      room('Dəhliz / WC', 'corridor', 425, 0, [device('İşıqlandırma', 3, 14)])
+    ]});
+  }
+  floors.push({ id: createId('floor'), name: 'Dam (texniki)', kind: 'roof', rooms: [
+    room('Çiller qurğusu', 'technical', 620, 0, [device('Çiller', 280, 10)], 0.9),
+    room('AHU ventilyasiya', 'technical', 480, 0, [device('AHU fanları', 60, 12)], 0.55),
+    room('Açıq dam', 'corridor', 1225, 0, [])
+  ]});
+
+  return {
+    building: { name: 'A binası', city: 'Bakı', totalArea: 18600, footprintWidth: 62, footprintDepth: 38, floorHeight: 4 },
+    roomTypes: roomTypes,
+    floors: floors
+  };
+}
+
+/* =========================================================
+   2. VƏZİYYƏT və yaddaş
+   ========================================================= */
+const storageKey = 'theta-building-model-v2';
+let model = loadModel();
+let selection = { kind: 'building', floorId: null, roomId: null };
+let colorMode = 'type';
+let viewMode = 'cutaway';
+let explodeDistance = 3;
+let effectsEnabled = true;
+
+function loadModel() {
+  try {
+    const savedText = localStorage.getItem(storageKey);
+    if (savedText) { return JSON.parse(savedText); }
+  } catch (error) { /* yaddaş yoxdur */ }
+  return createSampleModel();
+}
+function saveModel() {
+  try { localStorage.setItem(storageKey, JSON.stringify(model)); } catch (error) { /* keç */ }
+}
+function findFloor(floorId) { return model.floors.find(function (floor) { return floor.id === floorId; }); }
+function findRoom(floorId, roomId) {
+  const floor = findFloor(floorId);
+  if (!floor) { return null; }
+  return floor.rooms.find(function (room) { return room.id === roomId; });
+}
+function findRoomType(typeId) {
+  const found = model.roomTypes.find(function (type) { return type.id === typeId; });
+  if (found) { return found; }
+  return { id: 'unknown', name: 'Naməlum', color: '#888888', intensityKwhPerSquareMeter: 0 };
+}
+function formatNumber(value) {
+  return Math.round(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+}
+function floorEnergy(floor) {
+  let total = 0;
+  for (const room of floor.rooms) { total = total + (Number(room.energyKwhPerYear) || 0); }
+  return total;
+}
+
+function commitChange(options) {
+  saveModel();
+  notifyParent({ type: 'theta-model-changed', model: model });
+  rebuildScene();
+  renderLeftPanel();
+  if (!options || options.keepRightPanel !== true) { renderRightPanel(); }
+  renderLegend();
+}
+
+/* =========================================================
+   3. OTAQLARIN DÜZÜLMƏSİ: squarified treemap
+   ========================================================= */
+function layoutRoomsSquarified(rooms, width, depth) {
+  if (rooms.length === 0) { return []; }
+  const totalArea = rooms.reduce(function (sum, room) { return sum + Math.max(Number(room.area) || 1, 1); }, 0);
+  const scale = (width * depth) / totalArea;
+  const items = rooms.map(function (room) { return { room: room, value: Math.max(Number(room.area) || 1, 1) * scale }; });
+  items.sort(function (first, second) { return second.value - first.value; });
+
+  const rectangles = [];
+  let free = { x: 0, z: 0, width: width, depth: depth };
+  let row = [];
+
+  function worstAspect(currentRow, sideLength) {
+    const rowSum = currentRow.reduce(function (sum, item) { return sum + item.value; }, 0);
+    let worst = 0;
+    for (const item of currentRow) {
+      const thickness = rowSum / sideLength;
+      const length = item.value / thickness;
+      const aspect = Math.max(thickness / length, length / thickness);
+      if (aspect > worst) { worst = aspect; }
+    }
+    return worst;
+  }
+  function placeRow(currentRow) {
+    const rowSum = currentRow.reduce(function (sum, item) { return sum + item.value; }, 0);
+    if (free.width >= free.depth) {
+      const rowWidth = rowSum / free.depth;
+      let offsetZ = free.z;
+      for (const item of currentRow) {
+        const itemDepth = item.value / rowWidth;
+        rectangles.push({ room: item.room, x: free.x, z: offsetZ, width: rowWidth, depth: itemDepth });
+        offsetZ = offsetZ + itemDepth;
+      }
+      free = { x: free.x + rowWidth, z: free.z, width: free.width - rowWidth, depth: free.depth };
+    } else {
+      const rowDepth = rowSum / free.width;
+      let offsetX = free.x;
+      for (const item of currentRow) {
+        const itemWidth = item.value / rowDepth;
+        rectangles.push({ room: item.room, x: offsetX, z: free.z, width: itemWidth, depth: rowDepth });
+        offsetX = offsetX + itemWidth;
+      }
+      free = { x: free.x, z: free.z + rowDepth, width: free.width, depth: free.depth - rowDepth };
+    }
+  }
+  for (const item of items) {
+    const sideLength = Math.min(free.width, free.depth);
+    const rowWithItem = row.concat([item]);
+    if (row.length === 0 || worstAspect(rowWithItem, sideLength) <= worstAspect(row, sideLength)) {
+      row = rowWithItem;
+    } else {
+      placeRow(row);
+      row = [item];
+    }
+  }
+  if (row.length > 0) { placeRow(row); }
+  return rectangles;
+}
+
+/* =========================================================
+   4. RƏNG REJİMLƏRİ
+   ========================================================= */
+const sequentialRamp = ['#cce3fd', '#9dc8f7', '#6aabf1', '#338ced', '#2370cd', '#1757ac', '#0e3d7e'];
+const heatRamp = ['#2b6cb0', '#38a3a5', '#57cc99', '#f2c14e', '#f78154', '#e63946'];
+
+function interpolateRamp(ramp, fraction) {
+  const clamped = Math.min(Math.max(fraction, 0), 1);
+  const position = clamped * (ramp.length - 1);
+  const lowerIndex = Math.floor(position);
+  const upperIndex = Math.min(lowerIndex + 1, ramp.length - 1);
+  return new THREE.Color(ramp[lowerIndex]).lerp(new THREE.Color(ramp[upperIndex]), position - lowerIndex);
+}
+function roomMetric(room) {
+  if (colorMode === 'energy') { return Number(room.energyKwhPerYear) || 0; }
+  if (colorMode === 'intensity') { return room.area > 0 ? (Number(room.energyKwhPerYear) || 0) / room.area : 0; }
+  return 0;
+}
+function metricRange() {
+  let minimum = Infinity;
+  let maximum = 0;
+  for (const floor of model.floors) {
+    for (const room of floor.rooms) {
+      const value = roomMetric(room);
+      if (value > 0) {
+        if (value < minimum) { minimum = value; }
+        if (value > maximum) { maximum = value; }
+      }
+    }
+  }
+  if (minimum === Infinity) { minimum = 0; }
+  return { minimum: minimum, maximum: maximum };
+}
+/* Log şkala: server otağı kimi çox böyük dəyərlər qalanlarını "boğmasın" */
+function metricFraction(room, range) {
+  const value = roomMetric(room);
+  if (value <= 0 || range.maximum <= range.minimum) { return 0; }
+  return (Math.log(value) - Math.log(range.minimum)) / (Math.log(range.maximum) - Math.log(range.minimum));
+}
+
+/* =========================================================
+   5. RENDERER, İŞIQ, EFFEKTLƏR
+   ========================================================= */
+const canvasHost = document.getElementById('canvas-host');
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.72;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+canvasHost.appendChild(renderer.domElement);
+document.getElementById('loading').remove();
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.style.position = 'absolute';
+labelRenderer.domElement.style.inset = '0';
+labelRenderer.domElement.style.pointerEvents = 'none';
+canvasHost.appendChild(labelRenderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#0d1117');
+scene.fog = new THREE.Fog('#0d1117', 180, 460);
+
+const environmentGenerator = new THREE.PMREMGenerator(renderer);
+scene.environment = environmentGenerator.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+
+const camera = new THREE.PerspectiveCamera(38, 1, 0.3, 1500);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.5;
+controls.maxPolarAngle = Math.PI * 0.48;
+controls.minDistance = 8;
+controls.maxDistance = 400;
+
+scene.add(new THREE.HemisphereLight('#cfe0ff', '#20242b', 0.35));
+const sunLight = new THREE.DirectionalLight('#fff3e0', 1.7);
+sunLight.position.set(70, 120, 45);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(4096, 4096);
+sunLight.shadow.camera.left = -70;
+sunLight.shadow.camera.right = 70;
+sunLight.shadow.camera.top = 70;
+sunLight.shadow.camera.bottom = -70;
+sunLight.shadow.camera.far = 400;
+sunLight.shadow.bias = -0.0004;
+sunLight.shadow.normalBias = 0.03;
+scene.add(sunLight);
+const fillLight = new THREE.DirectionalLight('#9ec5ff', 0.5);
+fillLight.position.set(-60, 40, -50);
+scene.add(fillLight);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.45, 0.5, 0.97);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+
+/* =========================================================
+   6. MATERİALLAR və MEBEL HƏNDƏSƏLƏRİ
+   ========================================================= */
+const materials = {
+  concrete: new THREE.MeshStandardMaterial({ color: '#767c85', roughness: 0.9, envMapIntensity: 0.5 }),
+  slabEdge: new THREE.MeshStandardMaterial({ color: '#3a414b', roughness: 0.6, metalness: 0.3 }),
+  wall: new THREE.MeshStandardMaterial({ color: '#c9c4bb', roughness: 0.9, envMapIntensity: 0.5 }),
+  glass: new THREE.MeshPhysicalMaterial({ color: '#9cc3e6', roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.26,
+    envMapIntensity: 1.6, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false }),
+  mullion: new THREE.MeshStandardMaterial({ color: '#2d333b', roughness: 0.35, metalness: 0.8 }),
+  basementWall: new THREE.MeshStandardMaterial({ color: '#6f757d', roughness: 0.95 }),
+  parapet: new THREE.MeshStandardMaterial({ color: '#7d848d', roughness: 0.8 }),
+  roofDeck: new THREE.MeshStandardMaterial({ color: '#4a5059', roughness: 0.95 })
+};
+
+/* Bir neçə qutu/silindri bir həndəsəyə birləşdirir (daha az draw call) */
+function boxPart(width, height, depth, x, y, z) {
+  const geometry = new THREE.BoxGeometry(width, height, depth);
+  geometry.translate(x, y, z);
+  return geometry;
+}
+function cylinderPart(radiusTop, radiusBottom, height, x, y, z, segments, rotateX, rotateZ) {
+  const geometry = new THREE.CylinderGeometry(radiusTop, radiusBottom, height, segments || 16);
+  if (rotateX) { geometry.rotateX(rotateX); }
+  if (rotateZ) { geometry.rotateZ(rotateZ); }
+  geometry.translate(x, y, z);
+  return geometry;
+}
+function merge(parts) { return mergeGeometries(parts, false); }
+
+/* Hər mebel növü: həndəsə + material. Ölçülər metrlədir, y=0 döşəmədir */
+const furnitureKinds = {
+  desk: { geometry: merge([
+      boxPart(1.4, 0.04, 0.72, 0, 0.74, 0),
+      boxPart(0.04, 0.72, 0.66, -0.66, 0.36, 0), boxPart(0.04, 0.72, 0.66, 0.66, 0.36, 0),
+      boxPart(1.3, 0.4, 0.02, 0, 0.5, -0.33)]),
+    material: new THREE.MeshStandardMaterial({ color: '#a88f6c', roughness: 0.6, envMapIntensity: 0.5 }) },
+  chair: { geometry: merge([
+      boxPart(0.48, 0.07, 0.46, 0, 0.47, 0), boxPart(0.46, 0.5, 0.06, 0, 0.78, 0.22),
+      cylinderPart(0.03, 0.03, 0.4, 0, 0.24, 0, 8), cylinderPart(0.26, 0.26, 0.04, 0, 0.03, 0, 10)]),
+    material: new THREE.MeshStandardMaterial({ color: '#2a2f37', roughness: 0.7 }) },
+  monitor: { geometry: merge([
+      boxPart(0.56, 0.34, 0.03, 0, 1.08, 0), boxPart(0.05, 0.22, 0.05, 0, 0.86, 0.02), boxPart(0.22, 0.02, 0.16, 0, 0.77, 0.02)]),
+    material: new THREE.MeshStandardMaterial({ color: '#15181d', roughness: 0.4, metalness: 0.4 }) },
+  screen: { geometry: boxPart(0.52, 0.3, 0.005, 0, 1.08, -0.017),
+    material: new THREE.MeshStandardMaterial({ color: '#0b1a2a', emissive: '#4b8fe0', emissiveIntensity: 0.9 }) },
+  meetingTable: { geometry: merge([boxPart(1, 0.05, 1, 0, 0.74, 0), boxPart(0.5, 0.7, 0.3, 0, 0.36, 0)]),
+    material: new THREE.MeshStandardMaterial({ color: '#7a5a3e', roughness: 0.45 }) },
+  roundTable: { geometry: merge([cylinderPart(0.6, 0.6, 0.04, 0, 0.74, 0, 20), cylinderPart(0.05, 0.05, 0.72, 0, 0.36, 0, 8), cylinderPart(0.3, 0.3, 0.03, 0, 0.02, 0, 12)]),
+    material: new THREE.MeshStandardMaterial({ color: '#cfc8bd', roughness: 0.5, envMapIntensity: 0.5 }) },
+  sofa: { geometry: merge([boxPart(2, 0.42, 0.85, 0, 0.21, 0), boxPart(2, 0.45, 0.2, 0, 0.62, 0.33), boxPart(0.2, 0.25, 0.85, -0.9, 0.55, 0), boxPart(0.2, 0.25, 0.85, 0.9, 0.55, 0)]),
+    material: new THREE.MeshStandardMaterial({ color: '#4f6475', roughness: 0.9 }) },
+  reception: { geometry: merge([boxPart(1, 1.1, 1, 0, 0.55, 0), boxPart(1.04, 0.05, 1.04, 0, 1.12, 0)]),
+    material: new THREE.MeshStandardMaterial({ color: '#d6cfc2', roughness: 0.4, envMapIntensity: 0.5 }) },
+  pot: { geometry: cylinderPart(0.22, 0.17, 0.45, 0, 0.22, 0, 12),
+    material: new THREE.MeshStandardMaterial({ color: '#5d4b3c', roughness: 0.8 }) },
+  foliage: { geometry: (function () { const geometry = new THREE.IcosahedronGeometry(0.45, 1); geometry.translate(0, 0.95, 0); return geometry; })(),
+    material: new THREE.MeshStandardMaterial({ color: '#3f8f4f', roughness: 0.9, flatShading: true }) },
+  serverRack: { geometry: boxPart(0.6, 2.1, 1.05, 0, 1.05, 0),
+    material: new THREE.MeshStandardMaterial({ color: '#16191e', roughness: 0.45, metalness: 0.6 }) },
+  rackLeds: { geometry: merge([boxPart(0.04, 1.7, 0.01, -0.22, 1.1, -0.53), boxPart(0.04, 1.7, 0.01, 0.2, 1.1, -0.53)]),
+    material: new THREE.MeshStandardMaterial({ color: '#0b2a14', emissive: '#3ee07f', emissiveIntensity: 2.2 }) },
+  chillerBody: { geometry: merge([boxPart(5, 2.1, 2.3, 0, 1.15, 0), boxPart(5.1, 0.1, 2.4, 0, 0.05, 0)]),
+    material: new THREE.MeshStandardMaterial({ color: '#c8ced6', roughness: 0.35, metalness: 0.7 }) },
+  chillerFans: { geometry: merge([
+      cylinderPart(0.85, 0.85, 0.35, -1.25, 2.35, 0, 24), cylinderPart(0.85, 0.85, 0.35, 1.25, 2.35, 0, 24),
+      boxPart(4.6, 0.15, 0.3, 0, 1.2, 1.2)]),
+    material: new THREE.MeshStandardMaterial({ color: '#30353d', roughness: 0.6, metalness: 0.5 }) },
+  ahuBody: { geometry: merge([boxPart(7, 2.1, 2.2, 0, 1.05, 0), boxPart(0.3, 2.2, 2.3, -2, 1.1, 0), boxPart(0.3, 2.2, 2.3, 1.2, 1.1, 0)]),
+    material: new THREE.MeshStandardMaterial({ color: '#aeb6c0', roughness: 0.4, metalness: 0.6 }) },
+  duct: { geometry: merge([boxPart(1.2, 1, 3.5, 3.2, 1.6, -2.6), cylinderPart(0.45, 0.45, 2.5, -2.6, 2.6, 0, 16)]),
+    material: new THREE.MeshStandardMaterial({ color: '#d5dbe2', roughness: 0.3, metalness: 0.85 }) },
+  boiler: { geometry: merge([cylinderPart(0.85, 0.85, 2.4, 0, 1.2, 0, 24), cylinderPart(0.12, 0.12, 1.4, 0, 3.0, 0, 10)]),
+    material: new THREE.MeshStandardMaterial({ color: '#b5452f', roughness: 0.4, metalness: 0.5 }) },
+  pipe: { geometry: cylinderPart(0.09, 0.09, 1, 0, 0, 0, 10, 0, Math.PI / 2),
+    material: new THREE.MeshStandardMaterial({ color: '#c99a3a', roughness: 0.35, metalness: 0.8 }) },
+  pump: { geometry: merge([boxPart(0.9, 0.5, 0.5, 0, 0.25, 0), cylinderPart(0.22, 0.22, 0.6, 0.6, 0.35, 0, 12, 0, Math.PI / 2)]),
+    material: new THREE.MeshStandardMaterial({ color: '#2f6fb5', roughness: 0.4, metalness: 0.6 }) },
+  cabinetUnit: { geometry: boxPart(0.8, 2.0, 0.6, 0, 1.0, 0),
+    material: new THREE.MeshStandardMaterial({ color: '#8f989f', roughness: 0.5, metalness: 0.5 }) },
+  shelf: { geometry: merge([
+      boxPart(2.4, 0.04, 0.6, 0, 0.3, 0), boxPart(2.4, 0.04, 0.6, 0, 1.0, 0), boxPart(2.4, 0.04, 0.6, 0, 1.7, 0),
+      boxPart(0.05, 2.1, 0.6, -1.18, 1.05, 0), boxPart(0.05, 2.1, 0.6, 1.18, 1.05, 0),
+      boxPart(2.2, 0.35, 0.5, 0, 0.5, 0), boxPart(1.6, 0.4, 0.5, -0.3, 1.22, 0)]),
+    material: new THREE.MeshStandardMaterial({ color: '#7d6e5a', roughness: 0.85 }) },
+  treeTrunk: { geometry: cylinderPart(0.15, 0.22, 2.2, 0, 1.1, 0, 8),
+    material: new THREE.MeshStandardMaterial({ color: '#5b4636', roughness: 0.9 }) },
+  treeCrown: { geometry: (function () { const geometry = new THREE.IcosahedronGeometry(1.8, 1); geometry.scale(1, 1.15, 1); geometry.translate(0, 3.6, 0); return geometry; })(),
+    material: new THREE.MeshStandardMaterial({ color: '#2f6b3d', roughness: 0.95, flatShading: true }) },
+  lamp: { geometry: merge([cylinderPart(0.06, 0.08, 4.5, 0, 2.25, 0, 8), boxPart(0.9, 0.08, 0.2, 0.35, 4.5, 0)]),
+    material: new THREE.MeshStandardMaterial({ color: '#30363e', roughness: 0.5, metalness: 0.7 }) },
+  lampGlow: { geometry: boxPart(0.5, 0.03, 0.15, 0.55, 4.45, 0),
+    material: new THREE.MeshStandardMaterial({ color: '#fff4d6', emissive: '#ffe2a8', emissiveIntensity: 3 }) }
+};
+
+/* Mebel transformasiyalarını toplayan köməkçi: sonda hər növ üçün bir InstancedMesh yaranır */
+function createFurnitureCollector() {
+  const collector = {};
+  for (const kindName of Object.keys(furnitureKinds)) { collector[kindName] = []; }
+  return collector;
+}
+const tempObject = new THREE.Object3D();
+function addInstance(collector, kindName, x, y, z, rotationY, scaleX, scaleY, scaleZ) {
+  tempObject.position.set(x, y, z);
+  tempObject.rotation.set(0, rotationY || 0, 0);
+  tempObject.scale.set(scaleX || 1, scaleY || 1, scaleZ || 1);
+  tempObject.updateMatrix();
+  collector[kindName].push(tempObject.matrix.clone());
+}
+function buildInstancedMeshes(collector, targetGroup, castShadow) {
+  for (const kindName of Object.keys(collector)) {
+    const matrices = collector[kindName];
+    if (matrices.length === 0) { continue; }
+    const kind = furnitureKinds[kindName];
+    const instancedMesh = new THREE.InstancedMesh(kind.geometry, kind.material, matrices.length);
+    for (let index = 0; index < matrices.length; index = index + 1) { instancedMesh.setMatrixAt(index, matrices[index]); }
+    instancedMesh.castShadow = castShadow;
+    instancedMesh.receiveShadow = true;
+    instancedMesh.userData.sharedResources = true;
+    targetGroup.add(instancedMesh);
+  }
+}
+
+/* =========================================================
+   7. OTAQ İÇİNİN DOLDURULMASI (mebel / avadanlıq)
+   Otaq düzbucaqlısı "u" (uzun tərəf) və "v" (qısa tərəf) oxlarında işlənir
+   ========================================================= */
+function resolveVisualStyle(room) {
+  if (room.visualStyle && room.visualStyle !== 'auto') { return room.visualStyle; }
+  const lowerName = (room.name || '').toLocaleLowerCase('az');
+  if (lowerName.includes('çiller') || lowerName.includes('chiller')) { return 'chiller'; }
+  if (lowerName.includes('ahu') || lowerName.includes('ventil')) { return 'ahu'; }
+  if (lowerName.includes('qazan')) { return 'boiler'; }
+  if (lowerName.includes('elektrik')) { return 'electrical'; }
+  if (lowerName.includes('anbar')) { return 'storage'; }
+  if (lowerName.includes('server')) { return 'server'; }
+  const styleByType = { 'open-office': 'office', cabinet: 'cabinet', meeting: 'meeting', canteen: 'canteen',
+    lobby: 'lobby', server: 'server', security: 'security', technical: 'electrical', corridor: 'none' };
+  return styleByType[room.typeId] || 'none';
+}
+
+function createRoomMapper(rectangle, floorBaseY) {
+  const isWide = rectangle.width >= rectangle.depth;
+  const centerX = rectangle.worldX;
+  const centerZ = rectangle.worldZ;
+  return {
+    lengthU: isWide ? rectangle.width : rectangle.depth,
+    lengthV: isWide ? rectangle.depth : rectangle.width,
+    baseY: floorBaseY,
+    /* u,v otağın mərkəzinə nisbətən; rotation u oxuna nisbətən */
+    place: function (collector, kindName, u, v, rotation, scaleU, scaleY, scaleV) {
+      const worldX = isWide ? centerX + u : centerX + v;
+      const worldZ = isWide ? centerZ + v : centerZ + u;
+      const worldRotation = isWide ? (rotation || 0) : (rotation || 0) + Math.PI / 2;
+      addInstance(collector, kindName, worldX, floorBaseY, worldZ, worldRotation, scaleU, scaleY, scaleV);
+    }
+  };
+}
+
+function gridPositions(length, pitch, padding) {
+  const usable = length - padding * 2;
+  const count = Math.max(Math.floor(usable / pitch), 0);
+  const positions = [];
+  const start = -((count - 1) * pitch) / 2;
+  for (let index = 0; index < count; index = index + 1) { positions.push(start + index * pitch); }
+  return positions;
+}
+
+function furnishRoom(collector, room, mapper) {
+  const style = resolveVisualStyle(room);
+  const people = Math.max(Number(room.people) || 0, 0);
+  const halfU = mapper.lengthU / 2;
+  const halfV = mapper.lengthV / 2;
+
+  if (style === 'office') {
+    /* Qarşı-qarşıya duran masa cütləri; masa sayı insan sayına bərabərdir */
+    let placedDesks = 0;
+    const rows = gridPositions(mapper.lengthV, 3.6, 1.2);
+    const allColumns = gridPositions(mapper.lengthU, 1.6, 1.4);
+    /* Masalar bütün sıralara bərabər paylanır, bloklar otağın ortasında toplanır */
+    const columnsNeeded = Math.min(Math.ceil(people / Math.max(rows.length * 2, 1)), allColumns.length);
+    const skipColumns = Math.floor((allColumns.length - columnsNeeded) / 2);
+    const columns = allColumns.slice(skipColumns, skipColumns + columnsNeeded);
+    for (const rowV of rows) {
+      for (const columnU of columns) {
+        for (const side of [-1, 1]) {
+          if (placedDesks >= people) { break; }
+          const deskV = rowV + side * 0.38;
+          const facing = side < 0 ? 0 : Math.PI;
+          mapper.place(collector, 'desk', columnU, deskV, facing);
+          mapper.place(collector, 'monitor', columnU, deskV + side * 0.12, facing);
+          mapper.place(collector, 'screen', columnU, deskV + side * 0.12, facing);
+          mapper.place(collector, 'chair', columnU, deskV - side * 0.75, facing);
+          placedDesks = placedDesks + 1;
+        }
+      }
+    }
+    addCornerPlants(collector, mapper, halfU, halfV);
+    return;
+  }
+  if (style === 'cabinet') {
+    let placedDesks = 0;
+    const deskCount = Math.max(people, 1);
+    for (const rowV of gridPositions(mapper.lengthV, 4.2, 1.0)) {
+      for (const columnU of gridPositions(mapper.lengthU, 4.2, 1.0)) {
+        if (placedDesks >= deskCount) { break; }
+        mapper.place(collector, 'desk', columnU, rowV, 0, 1.25, 1, 1.1);
+        mapper.place(collector, 'monitor', columnU, rowV - 0.1, 0);
+        mapper.place(collector, 'screen', columnU, rowV - 0.1, 0);
+        mapper.place(collector, 'chair', columnU, rowV + 0.8, 0);
+        mapper.place(collector, 'chair', columnU - 0.5, rowV - 1.3, Math.PI);
+        placedDesks = placedDesks + 1;
+      }
+    }
+    if (mapper.lengthU > 7) { mapper.place(collector, 'sofa', halfU - 1.6, -halfV + 1.2, Math.PI); }
+    addCornerPlants(collector, mapper, halfU, halfV);
+    return;
+  }
+  if (style === 'meeting') {
+    const tableLength = Math.max(Math.min(mapper.lengthU - 3, 14), 2);
+    const tableWidth = Math.max(Math.min(mapper.lengthV - 3, 2.2), 1);
+    mapper.place(collector, 'meetingTable', 0, 0, 0, tableLength, 1, tableWidth);
+    const seatsPerSide = Math.min(Math.floor(tableLength / 0.85), Math.ceil(Math.max(people, 2) / 2));
+    const seatStart = -((seatsPerSide - 1) * 0.85) / 2;
+    for (let seatIndex = 0; seatIndex < seatsPerSide; seatIndex = seatIndex + 1) {
+      mapper.place(collector, 'chair', seatStart + seatIndex * 0.85, -tableWidth / 2 - 0.45, Math.PI);
+      mapper.place(collector, 'chair', seatStart + seatIndex * 0.85, tableWidth / 2 + 0.45, 0);
+    }
+    if (mapper.lengthU > 6) { mapper.place(collector, 'screen', -halfU + 0.6, 0, Math.PI / 2, 4, 3, 1); }
+    addCornerPlants(collector, mapper, halfU, halfV);
+    return;
+  }
+  if (style === 'canteen') {
+    const tableCount = Math.ceil(people / 4);
+    let placedTables = 0;
+    for (const rowV of gridPositions(mapper.lengthV, 3.0, 1.2)) {
+      for (const columnU of gridPositions(mapper.lengthU, 3.0, 1.2)) {
+        if (placedTables >= tableCount) { break; }
+        mapper.place(collector, 'roundTable', columnU, rowV, 0);
+        mapper.place(collector, 'chair', columnU, rowV + 0.85, 0);
+        mapper.place(collector, 'chair', columnU, rowV - 0.85, Math.PI);
+        mapper.place(collector, 'chair', columnU + 0.85, rowV, -Math.PI / 2);
+        mapper.place(collector, 'chair', columnU - 0.85, rowV, Math.PI / 2);
+        placedTables = placedTables + 1;
+      }
+    }
+    mapper.place(collector, 'reception', 0, -halfV + 1.0, 0, Math.min(mapper.lengthU * 0.6, 12), 1, 0.8);
+    return;
+  }
+  if (style === 'lobby') {
+    mapper.place(collector, 'reception', 0, halfV * 0.35, 0, 4, 1, 0.9);
+    mapper.place(collector, 'chair', -0.8, halfV * 0.35 + 1.0, 0);
+    mapper.place(collector, 'chair', 0.8, halfV * 0.35 + 1.0, 0);
+    mapper.place(collector, 'sofa', -halfU * 0.5, -halfV * 0.4, 0);
+    mapper.place(collector, 'sofa', halfU * 0.5, -halfV * 0.4, 0);
+    mapper.place(collector, 'roundTable', 0, -halfV * 0.4, 0, 0.8, 0.6, 0.8);
+    for (const offsetU of [-halfU * 0.8, -halfU * 0.25, halfU * 0.25, halfU * 0.8]) {
+      mapper.place(collector, 'pot', offsetU, -halfV + 1, 0, 1.4, 1.4, 1.4);
+      mapper.place(collector, 'foliage', offsetU, -halfV + 1, 0, 1.4, 1.6, 1.4);
+    }
+    return;
+  }
+  if (style === 'server') {
+    for (const rowV of gridPositions(mapper.lengthV, 2.8, 1.0)) {
+      for (const columnU of gridPositions(mapper.lengthU, 0.62, 1.2)) {
+        mapper.place(collector, 'serverRack', columnU, rowV, 0);
+        mapper.place(collector, 'rackLeds', columnU, rowV, 0);
+      }
+    }
+    return;
+  }
+  if (style === 'chiller') {
+    let placed = 0;
+    for (const rowV of gridPositions(mapper.lengthV, 4.6, 1.5)) {
+      for (const columnU of gridPositions(mapper.lengthU, 6.6, 1.5)) {
+        if (placed >= 6) { break; }
+        mapper.place(collector, 'chillerBody', columnU, rowV, 0);
+        mapper.place(collector, 'chillerFans', columnU, rowV, 0);
+        placed = placed + 1;
+      }
+    }
+    return;
+  }
+  if (style === 'ahu') {
+    let placed = 0;
+    for (const rowV of gridPositions(mapper.lengthV, 6.0, 1.5)) {
+      for (const columnU of gridPositions(mapper.lengthU, 9.0, 1.5)) {
+        if (placed >= 4) { break; }
+        mapper.place(collector, 'ahuBody', columnU, rowV, 0);
+        mapper.place(collector, 'duct', columnU, rowV, 0);
+        placed = placed + 1;
+      }
+    }
+    return;
+  }
+  if (style === 'boiler') {
+    const boilerPositions = gridPositions(mapper.lengthU, 3.0, 2.0).slice(0, 5);
+    for (const columnU of boilerPositions) {
+      mapper.place(collector, 'boiler', columnU, -halfV * 0.3, 0);
+      mapper.place(collector, 'pump', columnU, halfV * 0.35, 0);
+    }
+    if (boilerPositions.length > 1) {
+      const pipeLength = boilerPositions[boilerPositions.length - 1] - boilerPositions[0] + 2;
+      tempObject.position.set(0, 0, 0);
+      mapper.place(collector, 'pipe', 0, -halfV * 0.3 + 1.1, 0, pipeLength, 1, 1);
+      mapper.place(collector, 'pipe', 0, halfV * 0.35, 0, pipeLength, 1, 1);
+    }
+    return;
+  }
+  if (style === 'electrical') {
+    for (const columnU of gridPositions(mapper.lengthU, 0.85, 1.0)) {
+      mapper.place(collector, 'cabinetUnit', columnU, -halfV + 0.8, 0);
+      if (mapper.lengthV > 6) { mapper.place(collector, 'cabinetUnit', columnU, halfV - 0.8, Math.PI); }
+    }
+    return;
+  }
+  if (style === 'storage') {
+    for (const rowV of gridPositions(mapper.lengthV, 2.6, 1.0)) {
+      for (const columnU of gridPositions(mapper.lengthU, 2.6, 1.2)) {
+        mapper.place(collector, 'shelf', columnU, rowV, 0);
+      }
+    }
+    return;
+  }
+  if (style === 'security') {
+    mapper.place(collector, 'desk', 0, 0, 0, 2.2, 1, 1);
+    for (const offsetU of [-0.7, 0, 0.7]) {
+      mapper.place(collector, 'monitor', offsetU, -0.15, 0);
+      mapper.place(collector, 'screen', offsetU, -0.15, 0);
+    }
+    mapper.place(collector, 'chair', -0.5, 0.8, 0);
+    mapper.place(collector, 'chair', 0.5, 0.8, 0);
+    mapper.place(collector, 'cabinetUnit', halfU - 0.8, -halfV + 0.7, 0);
+  }
+}
+function addCornerPlants(collector, mapper, halfU, halfV) {
+  if (mapper.lengthU < 5 || mapper.lengthV < 4) { return; }
+  mapper.place(collector, 'pot', halfU - 0.7, halfV - 0.7, 0);
+  mapper.place(collector, 'foliage', halfU - 0.7, halfV - 0.7, 0);
+  mapper.place(collector, 'pot', -halfU + 0.7, -halfV + 0.7, 0);
+  mapper.place(collector, 'foliage', -halfU + 0.7, -halfV + 0.7, 0);
+}
+
+/* =========================================================
+   8. SƏHNƏNİN QURULMASI
+   ========================================================= */
+const buildingGroup = new THREE.Group();
+scene.add(buildingGroup);
+const siteGroup = new THREE.Group();
+scene.add(siteGroup);
+
+let pickableRoomMeshes = [];
+let hoveredPickMesh = null;
+let facadeSides = [];         // { mesh, normal, floorIndex } — kəsik görünüşdə kameraya baxan tərəf gizlədilir
+let floorGroups = [];          // hər mərtəbənin qrupu
+let pulsingMaterials = [];     // anomaliya parıltısı üçün
+let roomFloorTiles = {};       // roomId -> döşəmə mesh (hover işıqlandırması üçün)
+
+function disposeGroup(group) {
+  group.traverse(function (object) {
+    if (object.userData && object.userData.sharedResources) { return; }
+    if (object.geometry) { object.geometry.dispose(); }
+    if (object.material && !Object.values(materials).includes(object.material)) { object.material.dispose(); }
+  });
+  group.traverse(function (object) {
+    if (object.isCSS2DObject && object.element && object.element.parentNode) { object.element.parentNode.removeChild(object.element); }
+  });
+  while (group.children.length > 0) { group.remove(group.children[0]); }
+}
+
+function buildingDimensions() {
+  return {
+    width: Math.max(Number(model.building.footprintWidth) || 60, 8),
+    depth: Math.max(Number(model.building.footprintDepth) || 40, 8),
+    floorHeight: Math.max(Number(model.building.floorHeight) || 4, 2.6)
+  };
+}
+
+function buildSite() {
+  disposeGroup(siteGroup);
+  const dimensions = buildingDimensions();
+  const plazaWidth = dimensions.width + 26;
+  const plazaDepth = dimensions.depth + 26;
+
+  const lawn = new THREE.Mesh(new THREE.CircleGeometry(260, 64), new THREE.MeshStandardMaterial({ color: '#17201a', roughness: 1 }));
+  lawn.rotation.x = -Math.PI / 2;
+  lawn.position.y = -0.02;
+  lawn.receiveShadow = true;
+  siteGroup.add(lawn);
+
+  const plaza = new THREE.Mesh(new THREE.BoxGeometry(plazaWidth, 0.15, plazaDepth), new THREE.MeshStandardMaterial({ color: '#3a3f46', roughness: 0.85 }));
+  plaza.position.y = 0.0;
+  plaza.receiveShadow = true;
+  siteGroup.add(plaza);
+
+  /* Plitə xətləri */
+  const tileLines = [];
+  for (let lineX = -plazaWidth / 2; lineX <= plazaWidth / 2; lineX = lineX + 2) { tileLines.push(lineX, 0.08, -plazaDepth / 2, lineX, 0.08, plazaDepth / 2); }
+  for (let lineZ = -plazaDepth / 2; lineZ <= plazaDepth / 2; lineZ = lineZ + 2) { tileLines.push(-plazaWidth / 2, 0.08, lineZ, plazaWidth / 2, 0.08, lineZ); }
+  const tileGeometry = new THREE.BufferGeometry();
+  tileGeometry.setAttribute('position', new THREE.Float32BufferAttribute(tileLines, 3));
+  siteGroup.add(new THREE.LineSegments(tileGeometry, new THREE.LineBasicMaterial({ color: '#2f343a' })));
+
+  /* Yol */
+  const road = new THREE.Mesh(new THREE.BoxGeometry(400, 0.1, 12), new THREE.MeshStandardMaterial({ color: '#1c1f24', roughness: 0.9 }));
+  road.position.set(0, 0.01, plazaDepth / 2 + 10);
+  road.receiveShadow = true;
+  siteGroup.add(road);
+  const dashPositions = [];
+  for (let dashX = -200; dashX < 200; dashX = dashX + 6) { dashPositions.push(dashX, 0.08, plazaDepth / 2 + 10, dashX + 3, 0.08, plazaDepth / 2 + 10); }
+  const dashGeometry = new THREE.BufferGeometry();
+  dashGeometry.setAttribute('position', new THREE.Float32BufferAttribute(dashPositions, 3));
+  siteGroup.add(new THREE.LineSegments(dashGeometry, new THREE.LineBasicMaterial({ color: '#8a8f96' })));
+
+  /* Ağaclar və işıq dirəkləri (təkrarlanan "təsadüfi" düzülüş) */
+  const siteCollector = createFurnitureCollector();
+  let seed = 7;
+  function random() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+  for (let treeIndex = 0; treeIndex < 70; treeIndex = treeIndex + 1) {
+    const angle = random() * Math.PI * 2;
+    const radiusX = plazaWidth / 2 + 6 + random() * 40;
+    const radiusZ = plazaDepth / 2 + 6 + random() * 40;
+    const treeX = Math.cos(angle) * radiusX;
+    const treeZ = Math.sin(angle) * radiusZ;
+    if (Math.abs(treeZ - (plazaDepth / 2 + 10)) < 8) { continue; }
+    const size = 0.8 + random() * 0.6;
+    addInstance(siteCollector, 'treeTrunk', treeX, 0, treeZ, random() * 6, size, size, size);
+    addInstance(siteCollector, 'treeCrown', treeX, 0, treeZ, random() * 6, size, size, size);
+  }
+  for (let lampX = -plazaWidth / 2 + 4; lampX <= plazaWidth / 2 - 4; lampX = lampX + 10) {
+    addInstance(siteCollector, 'lamp', lampX, 0, plazaDepth / 2 - 1.5, Math.PI / 2);
+    addInstance(siteCollector, 'lampGlow', lampX, 0, plazaDepth / 2 - 1.5, Math.PI / 2);
+  }
+  buildInstancedMeshes(siteCollector, siteGroup, true);
+}
+
+function rebuildScene() {
+  disposeGroup(buildingGroup);
+  pickableRoomMeshes = [];
+  hoveredPickMesh = null;
+  facadeSides = [];
+  floorGroups = [];
+  pulsingMaterials = [];
+  roomFloorTiles = {};
+
+  const dimensions = buildingDimensions();
+  const width = dimensions.width;
+  const depth = dimensions.depth;
+  const floorHeight = dimensions.floorHeight;
+  const slabThickness = 0.32;
+  const wallHeight = Math.min(floorHeight - slabThickness - 0.5, 3.0);
+  const wallThickness = 0.14;
+  const interiorMargin = 0.9;
+  const range = metricRange();
+  const furnitureCollector = createFurnitureCollector();
+  const selectedFloorIndex = model.floors.findIndex(function (floor) { return floor.id === selection.floorId; });
+
+  model.floors.forEach(function (floor, floorIndex) {
+    const floorGroup = new THREE.Group();
+    const floorBaseY = floorIndex * (floorHeight + explodeDistance);
+    floorGroup.userData.floorIndex = floorIndex;
+    const hiddenByFloorView = viewMode === 'floor' && selectedFloorIndex >= 0 && floorIndex > selectedFloorIndex;
+    floorGroup.visible = !hiddenByFloorView;
+    const floorKind = floor.kind || 'normal';
+
+    /* Döşəmə plitəsi (beton) və kənar zolaq */
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(width, slabThickness, depth), materials.concrete);
+    slab.position.set(0, floorBaseY + slabThickness / 2, 0);
+    slab.castShadow = true;
+    slab.receiveShadow = true;
+    floorGroup.add(slab);
+    const slabEdge = new THREE.Mesh(new THREE.BoxGeometry(width + 0.3, slabThickness + 0.25, depth + 0.3), materials.slabEdge);
+    slabEdge.position.set(0, floorBaseY + slabThickness / 2 - 0.13, 0);
+    slabEdge.scale.set(1, 1, 1);
+    floorGroup.add(slabEdge);
+
+    /* Otaqlar */
+    const innerWidth = width - interiorMargin * 2;
+    const innerDepth = depth - interiorMargin * 2;
+    const rectangles = layoutRoomsSquarified(floor.rooms, innerWidth, innerDepth);
+    const wallParts = [];
+    const floorTopY = floorBaseY + slabThickness;
+
+    for (const rectangle of rectangles) {
+      const room = rectangle.room;
+      rectangle.worldX = rectangle.x + rectangle.width / 2 - innerWidth / 2;
+      rectangle.worldZ = rectangle.z + rectangle.depth / 2 - innerDepth / 2;
+      const roomType = findRoomType(room.typeId);
+      const isSelectedRoom = selection.roomId === room.id;
+
+      /* Döşəmə örtüyü: tip rejimində otaq tipinin rəngi ilə yüngül tonlanır */
+      let tileColor = new THREE.Color('#cfd2d6');
+      if (colorMode === 'type') { tileColor = new THREE.Color(roomType.color).lerp(new THREE.Color('#d9dce0'), 0.3); }
+      if (floorKind === 'roof') { tileColor = new THREE.Color('#5a616b'); if (colorMode === 'type') { tileColor = new THREE.Color(roomType.color).lerp(new THREE.Color('#5a616b'), 0.6); } }
+      const tile = new THREE.Mesh(
+        new THREE.BoxGeometry(Math.max(rectangle.width - 0.08, 0.2), 0.04, Math.max(rectangle.depth - 0.08, 0.2)),
+        new THREE.MeshStandardMaterial({ color: tileColor, roughness: 0.75, envMapIntensity: 0.4, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0 })
+      );
+      tile.position.set(rectangle.worldX, floorTopY + 0.02, rectangle.worldZ);
+      tile.receiveShadow = true;
+      floorGroup.add(tile);
+      roomFloorTiles[room.id] = tile;
+
+      /* Divarlar: hər otağın yalnız "sağ" və "arxa" kənarı çəkilir (qonşu otaqlarla təkrar olmasın), xarici kənar fasaddır */
+      if (floorKind !== 'roof') {
+        const rightEdgeX = rectangle.x + rectangle.width;
+        const backEdgeZ = rectangle.z + rectangle.depth;
+        if (rightEdgeX < innerWidth - 0.05) {
+          addWallWithDoor(wallParts, rightEdgeX - innerWidth / 2, rectangle.worldZ, rectangle.depth, 'z', floorTopY, wallHeight, wallThickness);
+        }
+        if (backEdgeZ < innerDepth - 0.05) {
+          addWallWithDoor(wallParts, rectangle.worldX, backEdgeZ - innerDepth / 2, rectangle.width, 'x', floorTopY, wallHeight, wallThickness);
+        }
+      }
+
+      /* Mebel / avadanlıq */
+      furnishRoom(furnitureCollector, room, createRoomMapper(rectangle, floorTopY + 0.04));
+
+      /* Klik üçün görünməz həcm */
+      const pickMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(Math.max(rectangle.width - 0.2, 0.2), wallHeight, Math.max(rectangle.depth - 0.2, 0.2)),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      pickMesh.position.set(rectangle.worldX, floorTopY + wallHeight / 2, rectangle.worldZ);
+      pickMesh.userData = { floorId: floor.id, roomId: room.id };
+      floorGroup.add(pickMesh);
+      if (!hiddenByFloorView) { pickableRoomMeshes.push(pickMesh); }
+
+      /* Enerji / anomaliya həcmi (parlayan "qaz" effekti) */
+      const volumeWidth = Math.max(rectangle.width - 0.5, 0.2);
+      const volumeDepth = Math.max(rectangle.depth - 0.5, 0.2);
+      if (colorMode === 'energy' || colorMode === 'intensity') {
+        const fraction = metricFraction(room, range);
+        if (fraction > 0) {
+          const volumeColor = interpolateRamp(heatRamp, fraction);
+          const volumeMaterial = new THREE.MeshStandardMaterial({ color: volumeColor, emissive: volumeColor, emissiveIntensity: 0.25 + fraction * 1.6,
+            transparent: true, opacity: 0.18 + fraction * 0.3, depthWrite: false });
+          const volumeHeight = 0.4 + fraction * (wallHeight - 0.4);
+          const volume = new THREE.Mesh(new THREE.BoxGeometry(volumeWidth, volumeHeight, volumeDepth), volumeMaterial);
+          volume.position.set(rectangle.worldX, floorTopY + volumeHeight / 2 + 0.05, rectangle.worldZ);
+          volume.renderOrder = 2;
+          floorGroup.add(volume);
+        }
+      }
+      const anomalyLevel = Math.min(Math.max(Number(room.anomalyLevel) || 0, 0), 1);
+      if (colorMode === 'anomaly' && anomalyLevel > 0) {
+        const alertColor = new THREE.Color('#ff3b3b').lerp(new THREE.Color('#ffb020'), 1 - anomalyLevel);
+        const alertMaterial = new THREE.MeshStandardMaterial({ color: alertColor, emissive: alertColor, emissiveIntensity: 1,
+          transparent: true, opacity: 0.35, depthWrite: false });
+        alertMaterial.userData.baseIntensity = 0.6 + anomalyLevel * 2.2;
+        const alertVolume = new THREE.Mesh(new THREE.BoxGeometry(volumeWidth, wallHeight, volumeDepth), alertMaterial);
+        alertVolume.position.set(rectangle.worldX, floorTopY + wallHeight / 2 + 0.05, rectangle.worldZ);
+        alertVolume.renderOrder = 2;
+        floorGroup.add(alertVolume);
+        pulsingMaterials.push(alertMaterial);
+        const alertLabelElement = document.createElement('div');
+        alertLabelElement.className = 'room-label alert';
+        alertLabelElement.textContent = Number(room.anomalyKwh) > 0
+          ? '⚠ ' + room.name + ' · itki ' + formatNumber(room.anomalyKwh) + ' kVt·saat'
+          : '⚠ ' + room.name + ' · ' + Math.round(anomalyLevel * 100) + '%';
+        const alertLabel = new CSS2DObject(alertLabelElement);
+        alertLabel.position.set(rectangle.worldX, floorTopY + wallHeight + 0.8, rectangle.worldZ);
+        floorGroup.add(alertLabel);
+      }
+
+      /* Seçilmiş otaq: parlaq kontur */
+      if (isSelectedRoom) {
+        const outline = new THREE.LineSegments(
+          new THREE.EdgesGeometry(new THREE.BoxGeometry(rectangle.width - 0.1, wallHeight + 0.1, rectangle.depth - 0.1)),
+          new THREE.LineBasicMaterial({ color: '#7cc4ff' })
+        );
+        outline.position.set(rectangle.worldX, floorTopY + wallHeight / 2, rectangle.worldZ);
+        floorGroup.add(outline);
+        const highlightMaterial = new THREE.MeshStandardMaterial({ color: '#7cc4ff', emissive: '#7cc4ff', emissiveIntensity: 0.8, transparent: true, opacity: 0.12, depthWrite: false });
+        const highlight = new THREE.Mesh(new THREE.BoxGeometry(rectangle.width - 0.15, wallHeight, rectangle.depth - 0.15), highlightMaterial);
+        highlight.position.copy(outline.position);
+        floorGroup.add(highlight);
+      }
+      const showRoomLabel = isSelectedRoom || (viewMode === 'floor' && floorIndex === selectedFloorIndex && colorMode !== 'anomaly');
+      if (showRoomLabel) {
+        const labelElement = document.createElement('div');
+        labelElement.className = 'room-label';
+        labelElement.textContent = room.name;
+        const label = new CSS2DObject(labelElement);
+        label.position.set(rectangle.worldX, floorTopY + wallHeight + 0.5, rectangle.worldZ);
+        floorGroup.add(label);
+      }
+    }
+
+    if (wallParts.length > 0) {
+      const walls = new THREE.Mesh(mergeGeometries(wallParts, false), materials.wall);
+      walls.castShadow = true;
+      walls.receiveShadow = true;
+      floorGroup.add(walls);
+    }
+
+    buildFacade(floorGroup, floorKind, floorIndex, floorBaseY, slabThickness, floorHeight, width, depth);
+
+    /* Mərtəbə etiketi */
+    const floorLabelElement = document.createElement('div');
+    floorLabelElement.className = 'floor-label';
+    floorLabelElement.innerHTML = '<span></span><small></small>';
+    floorLabelElement.children[0].textContent = floor.name;
+    floorLabelElement.children[1].textContent = formatNumber(floorEnergy(floor)) + ' kVt·s/il';
+    const floorLabel = new CSS2DObject(floorLabelElement);
+    floorLabel.position.set(width / 2 + 2.5, floorBaseY + floorHeight * 0.5, depth / 2);
+    floorLabel.center.set(0, 0.5);
+    floorGroup.add(floorLabel);
+
+    buildingGroup.add(floorGroup);
+    floorGroups.push(floorGroup);
+  });
+
+  /* Mebel: bütün bina üçün hər növdən bir InstancedMesh (performans) */
+  const furnitureGroup = new THREE.Group();
+  /* Mərtəbə görünüşündə yuxarıdakı (gizli) mebelin kölgəsi düşməsin */
+  buildInstancedMeshes(furnitureCollector, furnitureGroup, viewMode !== 'floor');
+  buildingGroup.add(furnitureGroup);
+  /* Mərtəbə görünüşündə yuxarı mərtəbələrin mebelini gizlətmək üçün klip müstəvisi */
+  const clipHeight = viewMode === 'floor' && selectedFloorIndex >= 0
+    ? (selectedFloorIndex + 1) * (floorHeight + explodeDistance) - 0.05 : Infinity;
+  for (const kindName of Object.keys(furnitureKinds)) {
+    furnitureKinds[kindName].material.clippingPlanes = clipHeight === Infinity ? [] : [new THREE.Plane(new THREE.Vector3(0, -1, 0), clipHeight)];
+  }
+  renderer.localClippingEnabled = clipHeight !== Infinity;
+
+  /* Dam parapeti və ən yuxarı örtük */
+  updateFacadeVisibility();
+}
+
+function addWallWithDoor(wallParts, centerX, centerZ, length, axis, floorTopY, wallHeight, wallThickness) {
+  const doorWidth = 1.1;
+  const doorHeight = 2.2;
+  if (length < 2.6) {
+    wallParts.push(axis === 'x' ? boxPart(length, wallHeight, wallThickness, centerX, floorTopY + wallHeight / 2, centerZ)
+                                : boxPart(wallThickness, wallHeight, length, centerX, floorTopY + wallHeight / 2, centerZ));
+    return;
+  }
+  /* Qapı divarın ortasında: iki hissə + qapının üstündəki tir */
+  const segmentLength = (length - doorWidth) / 2;
+  const offset = doorWidth / 2 + segmentLength / 2;
+  for (const direction of [-1, 1]) {
+    if (axis === 'x') {
+      wallParts.push(boxPart(segmentLength, wallHeight, wallThickness, centerX + direction * offset, floorTopY + wallHeight / 2, centerZ));
+    } else {
+      wallParts.push(boxPart(wallThickness, wallHeight, segmentLength, centerX, floorTopY + wallHeight / 2, centerZ + direction * offset));
+    }
+  }
+  const lintelHeight = wallHeight - doorHeight;
+  if (axis === 'x') {
+    wallParts.push(boxPart(doorWidth, lintelHeight, wallThickness, centerX, floorTopY + doorHeight + lintelHeight / 2, centerZ));
+  } else {
+    wallParts.push(boxPart(wallThickness, lintelHeight, doorWidth, centerX, floorTopY + doorHeight + lintelHeight / 2, centerZ));
+  }
+}
+
+/* Fasad: hər tərəf ayrıca obyektdir ki, kəsik görünüşdə kameraya baxan tərəflər gizlədilsin */
+function buildFacade(floorGroup, floorKind, floorIndex, floorBaseY, slabThickness, floorHeight, width, depth) {
+  const sides = [
+    { normal: new THREE.Vector3(0, 0, 1),  length: width, centerX: 0, centerZ: depth / 2, alongX: true },
+    { normal: new THREE.Vector3(0, 0, -1), length: width, centerX: 0, centerZ: -depth / 2, alongX: true },
+    { normal: new THREE.Vector3(1, 0, 0),  length: depth, centerX: width / 2, centerZ: 0, alongX: false },
+    { normal: new THREE.Vector3(-1, 0, 0), length: depth, centerX: -width / 2, centerZ: 0, alongX: false }
+  ];
+  const panelHeight = floorHeight - slabThickness;
+  const panelCenterY = floorBaseY + slabThickness + panelHeight / 2;
+
+  for (const side of sides) {
+    const sideGroup = new THREE.Group();
+    if (floorKind === 'roof') {
+      const parapetHeight = 1.1;
+      const parapet = new THREE.Mesh(
+        side.alongX ? new THREE.BoxGeometry(side.length, parapetHeight, 0.3) : new THREE.BoxGeometry(0.3, parapetHeight, side.length),
+        materials.parapet);
+      parapet.position.set(side.centerX, floorBaseY + slabThickness + parapetHeight / 2, side.centerZ);
+      parapet.castShadow = true;
+      sideGroup.add(parapet);
+    } else if (floorKind === 'basement') {
+      const wallParts = [];
+      const windowSpacing = 4;
+      const windowCount = Math.floor(side.length / windowSpacing);
+      const panel = side.alongX ? new THREE.BoxGeometry(side.length, panelHeight, 0.35) : new THREE.BoxGeometry(0.35, panelHeight, side.length);
+      panel.translate(side.centerX, panelCenterY, side.centerZ);
+      wallParts.push(panel);
+      const basementWall = new THREE.Mesh(mergeGeometries(wallParts, false), materials.basementWall);
+      basementWall.castShadow = true;
+      basementWall.receiveShadow = true;
+      sideGroup.add(basementWall);
+      /* Kiçik üfüqi pəncərə zolağı */
+      for (let windowIndex = 0; windowIndex < windowCount; windowIndex = windowIndex + 1) {
+        const along = -side.length / 2 + windowSpacing / 2 + windowIndex * windowSpacing;
+        const windowMesh = new THREE.Mesh(
+          side.alongX ? new THREE.BoxGeometry(2.4, 0.6, 0.4) : new THREE.BoxGeometry(0.4, 0.6, 2.4),
+          new THREE.MeshStandardMaterial({ color: '#1b2633', emissive: '#ffcf8a', emissiveIntensity: 0.25, roughness: 0.2 }));
+        windowMesh.position.set(side.alongX ? along : side.centerX, floorBaseY + floorHeight - 0.8, side.alongX ? side.centerZ : along);
+        sideGroup.add(windowMesh);
+      }
+    } else {
+      /* Şüşə panel */
+      const glass = new THREE.Mesh(
+        side.alongX ? new THREE.PlaneGeometry(side.length, panelHeight) : new THREE.PlaneGeometry(side.length, panelHeight),
+        materials.glass);
+      glass.position.set(side.centerX, panelCenterY, side.centerZ);
+      if (!side.alongX) { glass.rotation.y = Math.PI / 2; }
+      glass.renderOrder = 3;
+      sideGroup.add(glass);
+      /* Şaquli profillər (mullion) + üfüqi bir profil */
+      const mullionSpacing = 1.55;
+      const mullionCount = Math.floor(side.length / mullionSpacing) + 1;
+      const mullions = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, panelHeight, 0.12), materials.mullion, mullionCount + 1);
+      for (let mullionIndex = 0; mullionIndex < mullionCount; mullionIndex = mullionIndex + 1) {
+        const along = -side.length / 2 + mullionIndex * (side.length / (mullionCount - 1));
+        tempObject.position.set(side.alongX ? along : side.centerX, panelCenterY, side.alongX ? side.centerZ : along);
+        tempObject.rotation.set(0, side.alongX ? 0 : Math.PI / 2, 0);
+        tempObject.scale.set(1, 1, 1);
+        tempObject.updateMatrix();
+        mullions.setMatrixAt(mullionIndex, tempObject.matrix);
+      }
+      mullions.count = mullionCount;
+      /* Üfüqi profil (transom) — ayrıca qutu */
+      const transom = new THREE.Mesh(
+        side.alongX ? new THREE.BoxGeometry(side.length, 0.08, 0.12) : new THREE.BoxGeometry(0.12, 0.08, side.length),
+        materials.mullion);
+      transom.position.set(side.centerX, floorBaseY + slabThickness + 1.0, side.centerZ);
+      sideGroup.add(transom);
+      mullions.castShadow = true;
+      sideGroup.add(mullions);
+    }
+    floorGroup.add(sideGroup);
+    facadeSides.push({ group: sideGroup, normal: side.normal, floorIndex: floorIndex, floorKind: floorKind });
+  }
+}
+
+/* Kəsik görünüş: kameraya baxan fasad tərəflərini gizlət (dollhouse effekti) */
+const cameraDirection = new THREE.Vector3();
+function updateFacadeVisibility() {
+  cameraDirection.set(camera.position.x - controls.target.x, 0, camera.position.z - controls.target.z).normalize();
+  for (const side of facadeSides) {
+    let visible = true;
+    if (viewMode === 'cutaway' || viewMode === 'floor') {
+      visible = side.normal.dot(cameraDirection) < 0.15;
+      if (side.floorKind === 'roof') { visible = true; }
+    }
+    side.group.visible = visible;
+  }
+}
+
+/* =========================================================
+   9. KAMERA, ÖLÇÜ, ANİMASİYA
+   ========================================================= */
+let cameraFlight = null;
+function flyCamera(targetPosition, targetLookAt, durationMs) {
+  cameraFlight = {
+    fromPosition: camera.position.clone(), fromTarget: controls.target.clone(),
+    toPosition: targetPosition, toTarget: targetLookAt, startTime: performance.now(), duration: durationMs || 1100
+  };
+}
+function buildingTopHeight() {
+  const dimensions = buildingDimensions();
+  return model.floors.length * (dimensions.floorHeight + explodeDistance);
+}
+function resetCamera(instant) {
+  const dimensions = buildingDimensions();
+  const height = buildingTopHeight();
+  const distance = Math.max(dimensions.width, height) * 1.25 + 18;
+  const position = new THREE.Vector3(distance * 0.85, height * 0.6 + distance * 0.42, distance * 0.95);
+  const target = new THREE.Vector3(0, height * 0.42, 0);
+  if (instant) { camera.position.copy(position); controls.target.copy(target); controls.update(); return; }
+  flyCamera(position, target);
+}
+function focusFloor(floorId) {
+  const floorIndex = model.floors.findIndex(function (floor) { return floor.id === floorId; });
+  if (floorIndex < 0) { return; }
+  const dimensions = buildingDimensions();
+  const floorY = floorIndex * (dimensions.floorHeight + explodeDistance);
+  const distance = Math.max(dimensions.width, dimensions.depth) * 0.95 + 10;
+  const direction = new THREE.Vector3(camera.position.x - controls.target.x, 0, camera.position.z - controls.target.z).normalize();
+  if (direction.lengthSq() < 0.01) { direction.set(0.7, 0, 0.7); }
+  flyCamera(new THREE.Vector3(direction.x * distance * 0.75, floorY + distance * 0.75, direction.z * distance * 0.75), new THREE.Vector3(0, floorY + 1, 0));
+}
+function focusRoom(floorId, roomId) {
+  const pickMesh = pickableRoomMeshes.find(function (mesh) { return mesh.userData.roomId === roomId; });
+  if (!pickMesh) { return; }
+  const center = pickMesh.position.clone();
+  const size = Math.max(pickMesh.geometry.parameters.width, pickMesh.geometry.parameters.depth);
+  const distance = size * 1.3 + 9;
+  const direction = new THREE.Vector3(camera.position.x - center.x, 0, camera.position.z - center.z).normalize();
+  flyCamera(new THREE.Vector3(center.x + direction.x * distance * 0.7, center.y + distance * 0.8, center.z + direction.z * distance * 0.7), center);
+}
+
+function resizeRenderer() {
+  const width = canvasHost.clientWidth;
+  const height = canvasHost.clientHeight;
+  renderer.setSize(width, height);
+  composer.setSize(width, height);
+  labelRenderer.setSize(width, height);
+  camera.aspect = width / Math.max(height, 1);
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resizeRenderer);
+new ResizeObserver(resizeRenderer).observe(canvasHost);
+
+function easeInOut(value) { return value < 0.5 ? 2 * value * value : 1 - Math.pow(-2 * value + 2, 2) / 2; }
+
+function animate(time) {
+  requestAnimationFrame(animate);
+  /* Səhnə gizli olanda (ana tətbiqdə başqa tab açıq) render etmirik: sıfır ölçülü framebuffer xətasının qarşısı */
+  if (canvasHost.clientWidth === 0 || canvasHost.clientHeight === 0) { return; }
+  if (cameraFlight) {
+    const progress = Math.min((performance.now() - cameraFlight.startTime) / cameraFlight.duration, 1);
+    const eased = easeInOut(progress);
+    camera.position.lerpVectors(cameraFlight.fromPosition, cameraFlight.toPosition, eased);
+    controls.target.lerpVectors(cameraFlight.fromTarget, cameraFlight.toTarget, eased);
+    if (progress >= 1) { cameraFlight = null; }
+  }
+  controls.update();
+  updateFacadeVisibility();
+  const pulse = 0.65 + 0.35 * Math.sin((time || 0) * 0.004);
+  for (const material of pulsingMaterials) { material.emissiveIntensity = material.userData.baseIntensity * pulse; }
+  if (effectsEnabled) { composer.render(); } else { renderer.render(scene, camera); }
+  labelRenderer.render(scene, camera);
+}
+
+/* Hover və klik */
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const tooltip = document.getElementById('tooltip');
+let pointerDownPosition = null;
+
+function pickRoomAt(event) {
+  const bounds = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
+  pointer.y = -((event.clientY - bounds.top) / bounds.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(pickableRoomMeshes, false);
+  return hits.length > 0 ? hits[0].object : null;
+}
+function setTileHover(pickMesh, isHovered) {
+  if (!pickMesh) { return; }
+  const tile = roomFloorTiles[pickMesh.userData.roomId];
+  if (tile) { tile.material.emissiveIntensity = isHovered ? 0.25 : 0; }
+}
+renderer.domElement.addEventListener('pointermove', function (event) {
+  const pickMesh = pickRoomAt(event);
+  if (hoveredPickMesh !== pickMesh) { setTileHover(hoveredPickMesh, false); setTileHover(pickMesh, true); }
+  hoveredPickMesh = pickMesh;
+  if (!pickMesh) { tooltip.style.display = 'none'; renderer.domElement.style.cursor = 'grab'; return; }
+  const room = findRoom(pickMesh.userData.floorId, pickMesh.userData.roomId);
+  const floor = findFloor(pickMesh.userData.floorId);
+  if (!room || !floor) { return; }
+  tooltip.innerHTML = '<strong></strong><span></span>';
+  tooltip.querySelector('strong').textContent = room.name;
+  let detail = floor.name + ' · ' + findRoomType(room.typeId).name + ' · ' + formatNumber(room.area) + ' m² · ' + formatNumber(room.energyKwhPerYear) + ' kVt·s/il';
+  if (Number(room.anomalyKwh) > 0) { detail = detail + ' · itki ' + formatNumber(room.anomalyKwh) + ' kVt·saat'; }
+  else if (Number(room.anomalyLevel) > 0) { detail = detail + ' · anomaliya ' + Math.round(room.anomalyLevel * 100) + '%'; }
+  tooltip.querySelector('span').textContent = detail;
+  const bounds = canvasHost.getBoundingClientRect();
+  tooltip.style.left = (event.clientX - bounds.left + 14) + 'px';
+  tooltip.style.top = (event.clientY - bounds.top + 14) + 'px';
+  tooltip.style.display = 'block';
+  renderer.domElement.style.cursor = 'pointer';
+});
+renderer.domElement.addEventListener('pointerleave', function () { tooltip.style.display = 'none'; });
+renderer.domElement.addEventListener('pointerdown', function (event) { pointerDownPosition = { x: event.clientX, y: event.clientY }; });
+renderer.domElement.addEventListener('pointerup', function (event) {
+  if (!pointerDownPosition) { return; }
+  const movedDistance = Math.hypot(event.clientX - pointerDownPosition.x, event.clientY - pointerDownPosition.y);
+  pointerDownPosition = null;
+  if (movedDistance > 5) { return; }
+  const pickMesh = pickRoomAt(event);
+  if (pickMesh) { selectRoom(pickMesh.userData.floorId, pickMesh.userData.roomId, true); }
+});
+
+/* =========================================================
+   10. SEÇİM
+   ========================================================= */
+function stopAutoRotate() {
+  controls.autoRotate = false;
+  document.getElementById('auto-rotate-checkbox').checked = false;
+}
+function selectBuilding() {
+  selection = { kind: 'building', floorId: null, roomId: null };
+  commitChange();
+}
+function selectFloor(floorId) {
+  selection = { kind: 'floor', floorId: floorId, roomId: null };
+  stopAutoRotate();
+  commitChange();
+  focusFloor(floorId);
+}
+function notifyParent(message) {
+  if (window.parent && window.parent !== window) { window.parent.postMessage(message, '*'); }
+}
+function selectRoom(floorId, roomId, shouldFocus) {
+  const selectedRoom = findRoom(floorId, roomId);
+  if (selectedRoom) {
+    notifyParent({ type: 'theta-room-selected', roomName: selectedRoom.name, findingIds: (selectedRoom.findings || []).map(function (item) { return item.identifier; }) });
+  }
+  selection = { kind: 'room', floorId: floorId, roomId: roomId };
+  stopAutoRotate();
+  commitChange();
+  if (shouldFocus) { focusRoom(floorId, roomId); }
+}
+
+/* =========================================================
+   11. PANELLƏR (sol: bina/mərtəbələr/tiplər, sağ: seçilmiş obyekt)
+   ========================================================= */
+function createField(labelText, inputElement) {
+  const label = document.createElement('label');
+  label.className = 'field';
+  label.textContent = labelText;
+  label.appendChild(inputElement);
+  return label;
+}
+function createInput(type, value, onChange, extra) {
+  const input = document.createElement('input');
+  input.type = type;
+  input.value = value === undefined ? '' : value;
+  if (extra && extra.step !== undefined) { input.step = extra.step; }
+  if (extra && extra.min !== undefined) { input.min = extra.min; }
+  if (extra && extra.max !== undefined) { input.max = extra.max; }
+  input.addEventListener('change', function () {
+    const newValue = (type === 'number' || type === 'range') ? Number(input.value) : input.value;
+    onChange(newValue);
+  });
+  return input;
+}
+function createSelect(options, selectedValue, onChange) {
+  const select = document.createElement('select');
+  for (const option of options) {
+    const optionElement = document.createElement('option');
+    optionElement.value = option.value;
+    optionElement.textContent = option.label;
+    if (option.value === selectedValue) { optionElement.selected = true; }
+    select.appendChild(optionElement);
+  }
+  select.addEventListener('change', function () { onChange(select.value); });
+  return select;
+}
+function createIconButton(text, title, onClick) {
+  const button = document.createElement('button');
+  button.className = 'icon-btn';
+  button.textContent = text;
+  button.title = title;
+  button.addEventListener('click', function (event) { event.stopPropagation(); onClick(); });
+  return button;
+}
+function createButton(text, className, onClick) {
+  const button = document.createElement('button');
+  button.className = 'btn ' + (className || '');
+  button.textContent = text;
+  button.addEventListener('click', onClick);
+  return button;
+}
+function createStat(labelText, valueText) {
+  const stat = document.createElement('div');
+  stat.className = 'stat';
+  stat.innerHTML = '<div class="stat-label"></div><div class="stat-value"></div>';
+  stat.querySelector('.stat-label').textContent = labelText;
+  stat.querySelector('.stat-value').textContent = valueText;
+  return stat;
+}
+function createSection(titleText) {
+  const section = document.createElement('div');
+  section.className = 'panel-section';
+  const title = document.createElement('div');
+  title.className = 'panel-title';
+  title.textContent = titleText;
+  section.appendChild(title);
+  return section;
+}
+function createRow(children) {
+  const row = document.createElement('div');
+  row.className = 'row';
+  for (const child of children) { row.appendChild(child); }
+  return row;
+}
+
+function renderLeftPanel() {
+  const buildingSection = document.getElementById('building-section');
+  buildingSection.innerHTML = '<div class="panel-title">Bina</div>';
+  buildingSection.appendChild(createField('Ad', createInput('text', model.building.name, function (value) { model.building.name = value; commitChange(); })));
+  buildingSection.appendChild(createRow([
+    createField('En (m)', createInput('number', model.building.footprintWidth, function (value) { model.building.footprintWidth = value; buildSite(); commitChange(); resetCamera(); }, { min: 8 })),
+    createField('Uzunluq (m)', createInput('number', model.building.footprintDepth, function (value) { model.building.footprintDepth = value; buildSite(); commitChange(); resetCamera(); }, { min: 8 }))
+  ]));
+  buildingSection.appendChild(createRow([
+    createField('Mərtəbə hünd. (m)', createInput('number', model.building.floorHeight, function (value) { model.building.floorHeight = value; commitChange(); }, { min: 2.6, step: 0.1 })),
+    createField('Ümumi sahə (m²)', createInput('number', model.building.totalArea, function (value) { model.building.totalArea = value; commitChange(); }, { min: 0 }))
+  ]));
+
+  const floorList = document.getElementById('floor-list');
+  floorList.innerHTML = '';
+  for (let floorIndex = model.floors.length - 1; floorIndex >= 0; floorIndex = floorIndex - 1) {
+    const floor = model.floors[floorIndex];
+    const listItem = document.createElement('li');
+    listItem.className = 'floor-item' + (selection.floorId === floor.id ? ' active' : '');
+    const hasAnomaly = floor.rooms.some(function (room) { return Number(room.anomalyLevel) > 0; });
+    if (hasAnomaly) { const dot = document.createElement('span'); dot.className = 'alert-dot'; listItem.appendChild(dot); }
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'floor-name';
+    nameSpan.textContent = floor.name;
+    const metaSpan = document.createElement('span');
+    metaSpan.className = 'floor-meta';
+    metaSpan.textContent = floor.rooms.length + ' otaq';
+    listItem.appendChild(nameSpan);
+    listItem.appendChild(metaSpan);
+    listItem.appendChild(createIconButton('▲', 'Yuxarı', function () { moveFloor(floorIndex, 1); }));
+    listItem.appendChild(createIconButton('▼', 'Aşağı', function () { moveFloor(floorIndex, -1); }));
+    listItem.addEventListener('click', function () { selectFloor(floor.id); });
+    floorList.appendChild(listItem);
+  }
+
+  const typeList = document.getElementById('room-type-list');
+  typeList.innerHTML = '';
+  for (const roomType of model.roomTypes) {
+    const row = document.createElement('div');
+    row.className = 'type-row';
+    const colorInput = document.createElement('input');
+    colorInput.type = 'color';
+    colorInput.value = roomType.color;
+    colorInput.addEventListener('change', function () { roomType.color = colorInput.value; commitChange(); });
+    const intensityInput = createInput('number', roomType.intensityKwhPerSquareMeter, function (value) { roomType.intensityKwhPerSquareMeter = value; commitChange(); }, { min: 0 });
+    intensityInput.title = 'Standart intensivlik, kVt·saat/m²/il (yeni otaqlar üçün)';
+    row.appendChild(colorInput);
+    row.appendChild(createInput('text', roomType.name, function (value) { roomType.name = value; commitChange(); }));
+    row.appendChild(intensityInput);
+    row.appendChild(createIconButton('✕', 'Tipi sil', function () { deleteRoomType(roomType.id); }));
+    typeList.appendChild(row);
+  }
+}
+
+function moveFloor(floorIndex, direction) {
+  const targetIndex = floorIndex + direction;
+  if (targetIndex < 0 || targetIndex >= model.floors.length) { return; }
+  const movedFloor = model.floors[floorIndex];
+  model.floors[floorIndex] = model.floors[targetIndex];
+  model.floors[targetIndex] = movedFloor;
+  commitChange();
+}
+function createDefaultRoom(name, area, people) {
+  const defaultType = model.roomTypes[0];
+  return { id: createId('room'), name: name, typeId: defaultType ? defaultType.id : 'unknown', area: area, people: people,
+    energyKwhPerYear: defaultType ? Math.round(area * defaultType.intensityKwhPerSquareMeter) : 0, anomalyLevel: 0, visualStyle: 'auto', devices: [] };
+}
+function addFloor() {
+  const roofIndex = model.floors.findIndex(function (floor) { return floor.kind === 'roof'; });
+  const newFloor = { id: createId('floor'), name: 'Yeni mərtəbə', kind: 'normal', rooms: [createDefaultRoom('Açıq ofis', 900, 60), createDefaultRoom('Dəhliz', 300, 0)] };
+  if (roofIndex >= 0) { model.floors.splice(roofIndex, 0, newFloor); } else { model.floors.push(newFloor); }
+  selection = { kind: 'floor', floorId: newFloor.id, roomId: null };
+  commitChange();
+  focusFloor(newFloor.id);
+}
+function deleteRoomType(typeId) {
+  const fallbackType = model.roomTypes.find(function (type) { return type.id !== typeId; });
+  for (const floor of model.floors) {
+    for (const room of floor.rooms) { if (room.typeId === typeId && fallbackType) { room.typeId = fallbackType.id; } }
+  }
+  model.roomTypes = model.roomTypes.filter(function (type) { return type.id !== typeId; });
+  commitChange();
+}
+document.getElementById('add-floor-button').addEventListener('click', addFloor);
+document.getElementById('add-type-button').addEventListener('click', function () {
+  model.roomTypes.push({ id: createId('type'), name: 'Yeni tip', color: '#7c8796', intensityKwhPerSquareMeter: 50 });
+  commitChange();
+});
+document.getElementById('reset-model-button').addEventListener('click', function () {
+  model = createSampleModel();
+  selection = { kind: 'building', floorId: null, roomId: null };
+  buildSite();
+  commitChange();
+  resetCamera();
+});
+
+function renderRightPanel() {
+  const rightPanel = document.getElementById('right-panel');
+  rightPanel.innerHTML = '';
+  if (selection.kind === 'room') { renderRoomPanel(rightPanel); return; }
+  if (selection.kind === 'floor') { renderFloorPanel(rightPanel); return; }
+  renderBuildingPanel(rightPanel);
+}
+
+function createRoomListItem(floor, room) {
+  const item = document.createElement('div');
+  item.className = 'room-list-item';
+  const swatch = document.createElement('span');
+  swatch.className = 'swatch';
+  swatch.style.background = findRoomType(room.typeId).color;
+  const name = document.createElement('span');
+  name.className = 'grow';
+  name.textContent = room.name;
+  const meta = document.createElement('span');
+  meta.className = 'meta';
+  meta.textContent = formatNumber(room.area) + ' m²';
+  item.appendChild(swatch);
+  item.appendChild(name);
+  if (Number(room.anomalyLevel) > 0) { const dot = document.createElement('span'); dot.className = 'alert-dot'; item.appendChild(dot); }
+  item.appendChild(meta);
+  item.addEventListener('click', function () { selectRoom(floor.id, room.id, true); });
+  return item;
+}
+
+function renderBuildingPanel(rightPanel) {
+  let totalRooms = 0;
+  let totalEnergy = 0;
+  let totalPeople = 0;
+  const anomalyRooms = [];
+  for (const floor of model.floors) {
+    totalRooms = totalRooms + floor.rooms.length;
+    for (const room of floor.rooms) {
+      totalEnergy = totalEnergy + (Number(room.energyKwhPerYear) || 0);
+      totalPeople = totalPeople + (Number(room.people) || 0);
+      if (Number(room.anomalyLevel) > 0) { anomalyRooms.push({ floor: floor, room: room }); }
+    }
+  }
+  const section = createSection(model.building.name);
+  const statGrid = document.createElement('div');
+  statGrid.className = 'stat-grid';
+  statGrid.appendChild(createStat('Mərtəbə', String(model.floors.length)));
+  statGrid.appendChild(createStat('Otaq', String(totalRooms)));
+  statGrid.appendChild(createStat('İnsan (maks.)', formatNumber(totalPeople)));
+  statGrid.appendChild(createStat('Enerji, kVt·s/il', formatNumber(totalEnergy)));
+  section.appendChild(statGrid);
+  const hint = document.createElement('p');
+  hint.className = 'empty';
+  hint.textContent = 'Mərtəbəni soldan seçin və ya 3D modeldə otağa klikləyin. Bütün dəyərlər redaktə olunur və brauzerdə yadda saxlanır.';
+  section.appendChild(hint);
+  rightPanel.appendChild(section);
+
+  if (anomalyRooms.length > 0) {
+    anomalyRooms.sort(function (first, second) { return second.room.anomalyLevel - first.room.anomalyLevel; });
+    const anomalySection = createSection('Anomaliyalar (' + anomalyRooms.length + ')');
+    for (const entry of anomalyRooms) {
+      const item = createRoomListItem(entry.floor, entry.room);
+      item.querySelector('.meta').textContent = entry.floor.name + ' · ' + Math.round(entry.room.anomalyLevel * 100) + '%';
+      anomalySection.appendChild(item);
+    }
+    rightPanel.appendChild(anomalySection);
+  }
+}
+
+function renderFloorPanel(rightPanel) {
+  const floor = findFloor(selection.floorId);
+  if (!floor) { renderBuildingPanel(rightPanel); return; }
+  const floorIndex = model.floors.indexOf(floor);
+
+  const backSection = document.createElement('div');
+  backSection.className = 'panel-section';
+  backSection.appendChild(createButton('← Bütün bina', 'small', function () { selectBuilding(); resetCamera(); }));
+  rightPanel.appendChild(backSection);
+
+  const section = createSection('Mərtəbə');
+  section.appendChild(createField('Ad', createInput('text', floor.name, function (value) { floor.name = value; commitChange(); })));
+  section.appendChild(createField('Növ', createSelect([
+    { value: 'normal', label: 'Adi (şüşə fasad)' }, { value: 'basement', label: 'Zirzəmi (beton)' }, { value: 'roof', label: 'Dam (açıq texniki)' }
+  ], floor.kind || 'normal', function (value) { floor.kind = value; commitChange(); })));
+  let floorArea = 0;
+  for (const room of floor.rooms) { floorArea = floorArea + (Number(room.area) || 0); }
+  const statGrid = document.createElement('div');
+  statGrid.className = 'stat-grid';
+  statGrid.appendChild(createStat('Otaqların sahəsi', formatNumber(floorArea) + ' m²'));
+  statGrid.appendChild(createStat('Enerji, kVt·s/il', formatNumber(floorEnergy(floor))));
+  section.appendChild(statGrid);
+  const buttons = document.createElement('div');
+  buttons.className = 'btn-row';
+  buttons.appendChild(createButton('+ Otaq', 'primary', function () {
+    const newRoom = createDefaultRoom('Yeni otaq', 120, 6);
+    floor.rooms.push(newRoom);
+    selectRoom(floor.id, newRoom.id, false);
+  }));
+  buttons.appendChild(createButton('Kopyala', '', function () {
+    const copy = JSON.parse(JSON.stringify(floor));
+    copy.id = createId('floor');
+    copy.name = floor.name + ' (kopya)';
+    for (const room of copy.rooms) {
+      room.id = createId('room');
+      for (const deviceItem of room.devices) { deviceItem.id = createId('device'); }
+    }
+    model.floors.splice(floorIndex + 1, 0, copy);
+    selection = { kind: 'floor', floorId: copy.id, roomId: null };
+    commitChange();
+    focusFloor(copy.id);
+  }));
+  buttons.appendChild(createButton('Sil', 'danger', function () {
+    model.floors.splice(floorIndex, 1);
+    selection = { kind: 'building', floorId: null, roomId: null };
+    commitChange();
+    resetCamera();
+  }));
+  section.appendChild(buttons);
+  rightPanel.appendChild(section);
+
+  const roomsSection = createSection('Otaqlar (' + floor.rooms.length + ')');
+  for (const room of floor.rooms) { roomsSection.appendChild(createRoomListItem(floor, room)); }
+  rightPanel.appendChild(roomsSection);
+}
+
+function renderRoomPanel(rightPanel) {
+  const floor = findFloor(selection.floorId);
+  const room = findRoom(selection.floorId, selection.roomId);
+  if (!floor || !room) { renderBuildingPanel(rightPanel); return; }
+
+  const backSection = document.createElement('div');
+  backSection.className = 'panel-section';
+  backSection.appendChild(createButton('← ' + floor.name, 'small', function () { selectFloor(floor.id); }));
+  rightPanel.appendChild(backSection);
+
+  const section = createSection('Otaq');
+  section.appendChild(createField('Ad', createInput('text', room.name, function (value) { room.name = value; commitChange(); })));
+  const typeOptions = model.roomTypes.map(function (type) { return { value: type.id, label: type.name }; });
+  section.appendChild(createRow([
+    createField('Tip', createSelect(typeOptions, room.typeId, function (value) { room.typeId = value; commitChange(); })),
+    createField('3D vizual', createSelect(visualStyleOptions, room.visualStyle || 'auto', function (value) { room.visualStyle = value; commitChange(); }))
+  ]));
+  section.appendChild(createRow([
+    createField('Sahə (m²)', createInput('number', room.area, function (value) { room.area = Math.max(value, 1); commitChange(); }, { min: 1 })),
+    createField('İnsan sayı', createInput('number', room.people, function (value) { room.people = Math.max(value, 0); commitChange(); }, { min: 0 }))
+  ]));
+  section.appendChild(createRow([
+    createField('Enerji (kVt·s/il)', createInput('number', room.energyKwhPerYear, function (value) { room.energyKwhPerYear = value; commitChange(); }, { min: 0 })),
+    createField('Anomaliya (0–1)', createInput('number', room.anomalyLevel || 0, function (value) { room.anomalyLevel = Math.min(Math.max(value, 0), 1); commitChange(); }, { min: 0, max: 1, step: 0.05 }))
+  ]));
+
+  section.appendChild(createField('Artıq istehlak / itki (kVt·saat)', createInput('number', room.anomalyKwh || 0, function (value) { room.anomalyKwh = Math.max(value, 0); commitChange(); }, { min: 0 })));
+
+  let devicesEstimate = 0;
+  for (const deviceItem of room.devices) { devicesEstimate = devicesEstimate + (Number(deviceItem.powerKw) || 0) * (Number(deviceItem.hoursPerDay) || 0) * 250; }
+  const statGrid = document.createElement('div');
+  statGrid.className = 'stat-grid';
+  statGrid.appendChild(createStat('kVt·s/m²', room.area > 0 ? ((Number(room.energyKwhPerYear) || 0) / room.area).toFixed(1) : '—'));
+  statGrid.appendChild(createStat('Cihazlardan təxmin*', formatNumber(devicesEstimate)));
+  section.appendChild(statGrid);
+  section.appendChild(createButton('Enerjini cihazlardan hesabla', 'small', function () { room.energyKwhPerYear = Math.round(devicesEstimate); commitChange(); }));
+  const footnote = document.createElement('p');
+  footnote.className = 'empty';
+  footnote.style.fontSize = '11px';
+  footnote.style.marginTop = '6px';
+  footnote.textContent = '* güc × saat/gün × 250 iş günü. İnsan sayı masa/stul sayını dəyişir.';
+  section.appendChild(footnote);
+  rightPanel.appendChild(section);
+
+  if (Array.isArray(room.findings) && room.findings.length > 0) {
+    const findingsSection = createSection('Bu zonaya aid tapıntılar');
+    for (const finding of room.findings) {
+      const card = document.createElement('div');
+      card.className = 'finding-card';
+      card.innerHTML = '<b></b><small class="kwh"></small><small class="cause"></small><small class="measure"></small>';
+      card.querySelector('b').textContent = finding.identifier + ' · ' + finding.period + ' · ' + finding.dayPart;
+      card.querySelector('.kwh').textContent = 'İtki: ' + formatNumber(finding.excessKwh) + ' kVt·saat · əminlik: ' + finding.confidence;
+      card.querySelector('.cause').textContent = 'Səbəb: ' + finding.cause;
+      card.querySelector('.measure').textContent = 'Tədbir: ' + finding.measure;
+      findingsSection.appendChild(card);
+    }
+    rightPanel.appendChild(findingsSection);
+  }
+
+  const devicesSection = createSection('Cihazlar');
+  const table = document.createElement('table');
+  table.className = 'devices';
+  table.innerHTML = '<thead><tr><th>Ad</th><th style="width:62px">kVt</th><th style="width:58px">saat/gün</th><th style="width:22px"></th></tr></thead>';
+  const tableBody = document.createElement('tbody');
+  for (const deviceItem of room.devices) {
+    const tableRow = document.createElement('tr');
+    const cells = [
+      createInput('text', deviceItem.name, function (value) { deviceItem.name = value; commitChange(); }),
+      createInput('number', deviceItem.powerKw, function (value) { deviceItem.powerKw = value; commitChange(); }, { min: 0, step: 0.1 }),
+      createInput('number', deviceItem.hoursPerDay, function (value) { deviceItem.hoursPerDay = Math.min(Math.max(value, 0), 24); commitChange(); }, { min: 0, step: 0.5 }),
+      createIconButton('✕', 'Cihazı sil', function () { room.devices = room.devices.filter(function (item) { return item.id !== deviceItem.id; }); commitChange(); })
+    ];
+    for (const cellContent of cells) {
+      const cell = document.createElement('td');
+      cell.appendChild(cellContent);
+      tableRow.appendChild(cell);
+    }
+    tableBody.appendChild(tableRow);
+  }
+  table.appendChild(tableBody);
+  devicesSection.appendChild(table);
+  const addDeviceButton = createButton('+ Cihaz', 'small', function () {
+    room.devices.push({ id: createId('device'), name: 'Yeni cihaz', powerKw: 1, hoursPerDay: 8 });
+    commitChange();
+  });
+  addDeviceButton.style.marginTop = '8px';
+  devicesSection.appendChild(addDeviceButton);
+  rightPanel.appendChild(devicesSection);
+
+  const actionsSection = document.createElement('div');
+  actionsSection.className = 'panel-section btn-row';
+  actionsSection.appendChild(createButton('Otağı kopyala', '', function () {
+    const copy = JSON.parse(JSON.stringify(room));
+    copy.id = createId('room');
+    copy.name = room.name + ' (kopya)';
+    for (const deviceItem of copy.devices) { deviceItem.id = createId('device'); }
+    floor.rooms.push(copy);
+    selectRoom(floor.id, copy.id, false);
+  }));
+  actionsSection.appendChild(createButton('Otağı sil', 'danger', function () {
+    floor.rooms = floor.rooms.filter(function (item) { return item.id !== room.id; });
+    selectFloor(floor.id);
+  }));
+  rightPanel.appendChild(actionsSection);
+}
+
+/* =========================================================
+   12. LEGEND
+   ========================================================= */
+function renderLegend() {
+  const legend = document.getElementById('legend');
+  legend.innerHTML = '';
+  const title = document.createElement('div');
+  title.className = 'legend-title';
+  if (colorMode === 'type') {
+    title.textContent = 'Otaq tipi';
+    legend.appendChild(title);
+    const items = document.createElement('div');
+    items.className = 'legend-items';
+    for (const roomType of model.roomTypes) {
+      const item = document.createElement('div');
+      item.className = 'legend-item';
+      item.innerHTML = '<span class="swatch"></span><span></span>';
+      item.querySelector('.swatch').style.background = roomType.color;
+      item.querySelector('span:last-child').textContent = roomType.name;
+      items.appendChild(item);
+    }
+    legend.appendChild(items);
+    return;
+  }
+  if (colorMode === 'anomaly') {
+    title.textContent = 'Anomaliya səviyyəsi (otaq paneli → "Anomaliya 0–1")';
+    legend.appendChild(title);
+    const ramp = document.createElement('div');
+    ramp.className = 'ramp';
+    ramp.style.background = 'linear-gradient(90deg,#ffb020,#ff3b3b)';
+    legend.appendChild(ramp);
+    const labels = document.createElement('div');
+    labels.className = 'ramp-labels';
+    labels.innerHTML = '<span>aşağı</span><span>kritik</span>';
+    legend.appendChild(labels);
+    return;
+  }
+  const range = metricRange();
+  title.textContent = colorMode === 'energy' ? 'İllik enerji, kVt·s (həcmin hündürlüyü və rəngi, log şkala)' : 'Enerji intensivliyi, kVt·s/m² (log şkala)';
+  legend.appendChild(title);
+  const ramp = document.createElement('div');
+  ramp.className = 'ramp';
+  ramp.style.background = 'linear-gradient(90deg,' + heatRamp.join(',') + ')';
+  legend.appendChild(ramp);
+  const labels = document.createElement('div');
+  labels.className = 'ramp-labels';
+  labels.innerHTML = '<span></span><span></span>';
+  labels.children[0].textContent = formatNumber(range.minimum);
+  labels.children[1].textContent = formatNumber(range.maximum);
+  legend.appendChild(labels);
+}
+
+/* =========================================================
+   13. TOOLBAR
+   ========================================================= */
+document.querySelectorAll('#view-mode-switch button').forEach(function (button) {
+  button.addEventListener('click', function () {
+    viewMode = button.dataset.view;
+    document.querySelectorAll('#view-mode-switch button').forEach(function (other) { other.classList.toggle('on', other === button); });
+    if (viewMode === 'floor' && !selection.floorId && model.floors.length > 0) {
+      const middleFloor = model.floors[Math.min(2, model.floors.length - 1)];
+      selection = { kind: 'floor', floorId: middleFloor.id, roomId: null };
+      renderLeftPanel();
+      renderRightPanel();
+    }
+    rebuildScene();
+    if (viewMode === 'floor' && selection.floorId) { stopAutoRotate(); focusFloor(selection.floorId); }
+    if (viewMode !== 'floor') { resetCamera(); }
+  });
+});
+document.querySelectorAll('#color-mode-switch button').forEach(function (button) {
+  button.addEventListener('click', function () {
+    colorMode = button.dataset.mode;
+    document.querySelectorAll('#color-mode-switch button').forEach(function (other) { other.classList.toggle('on', other === button); });
+    rebuildScene();
+    renderLegend();
+  });
+});
+document.getElementById('explode-slider').addEventListener('input', function (event) {
+  explodeDistance = Number(event.target.value);
+  rebuildScene();
+});
+document.getElementById('auto-rotate-checkbox').addEventListener('change', function (event) { controls.autoRotate = event.target.checked; });
+document.getElementById('effects-checkbox').addEventListener('change', function (event) {
+  effectsEnabled = event.target.checked;
+  renderer.shadowMap.enabled = effectsEnabled;
+  scene.traverse(function (object) { if (object.material) { object.material.needsUpdate = true; } });
+});
+document.getElementById('reset-camera-button').addEventListener('click', function () { resetCamera(); });
+document.getElementById('presentation-button').addEventListener('click', function () {
+  document.getElementById('app').classList.toggle('collapsed');
+  document.getElementById('note').style.display = document.getElementById('app').classList.contains('collapsed') ? 'none' : '';
+});
+
+/* =========================================================
+   14. JSON IMPORT / EXPORT
+   ========================================================= */
+const jsonModal = document.getElementById('json-modal');
+const jsonTextarea = document.getElementById('json-textarea');
+const jsonStatus = document.getElementById('json-status');
+function isValidModel(candidate) {
+  return candidate && candidate.building && Array.isArray(candidate.floors) && Array.isArray(candidate.roomTypes);
+}
+document.getElementById('open-json-button').addEventListener('click', function () {
+  jsonTextarea.value = JSON.stringify(model, null, 2);
+  jsonStatus.textContent = 'Modeli kopyalayıb saxlaya və ya dəyişdirib "Tətbiq et" basa bilərsiniz.';
+  jsonModal.classList.add('open');
+});
+document.getElementById('close-json-button').addEventListener('click', function () { jsonModal.classList.remove('open'); });
+jsonModal.addEventListener('click', function (event) { if (event.target === jsonModal) { jsonModal.classList.remove('open'); } });
+document.getElementById('copy-json-button').addEventListener('click', async function () {
+  try {
+    await navigator.clipboard.writeText(jsonTextarea.value);
+    jsonStatus.textContent = 'Kopyalandı.';
+  } catch (error) {
+    jsonTextarea.select();
+    jsonStatus.textContent = 'Avtomatik kopyalama alınmadı: mətn seçildi, Ctrl+C basın.';
+  }
+});
+document.getElementById('json-file-input').addEventListener('change', async function (event) {
+  const file = event.target.files[0];
+  if (!file) { return; }
+  jsonTextarea.value = await file.text();
+  jsonStatus.textContent = 'Fayl oxundu. Yoxlayıb "Tətbiq et" basın.';
+});
+document.getElementById('apply-json-button').addEventListener('click', function () {
+  try {
+    const parsed = JSON.parse(jsonTextarea.value);
+    if (!isValidModel(parsed)) { jsonStatus.textContent = 'Xəta: building, roomTypes və floors sahələri olmalıdır.'; return; }
+    model = parsed;
+    selection = { kind: 'building', floorId: null, roomId: null };
+    buildSite();
+    commitChange();
+    resetCamera();
+    jsonModal.classList.remove('open');
+  } catch (error) {
+    jsonStatus.textContent = 'JSON xətası: ' + error.message;
+  }
+});
+
+/* =========================================================
+   14b. ANALİZDƏN GƏLƏN MODEL (ana tətbiq postMessage ilə göndərir)
+   ========================================================= */
+function setColorMode(mode) {
+  const button = document.querySelector('#color-mode-switch button[data-mode="' + mode + '"]');
+  if (button) { button.click(); }
+}
+window.addEventListener('message', function (event) {
+  const data = event.data || {};
+  if (data.type === 'theta-model' && isValidModel(data.model)) {
+    model = data.model;
+    selection = { kind: 'building', floorId: null, roomId: null };
+    buildSite();
+    commitChange();
+    resetCamera(true);
+    if (data.colorMode) { setColorMode(data.colorMode); }
+    if (data.note) { document.getElementById('note').textContent = data.note; }
+  }
+  if (data.type === 'theta-focus-room') {
+    for (const floor of model.floors) {
+      const room = floor.rooms.find(function (item) { return (item.findings || []).some(function (finding) { return finding.identifier === data.findingId; }); });
+      if (room) { selectRoom(floor.id, room.id, true); break; }
+    }
+  }
+});
+
+/* =========================================================
+   15. BAŞLANĞIC
+   ========================================================= */
+resizeRenderer();
+buildSite();
+rebuildScene();
+renderLeftPanel();
+renderRightPanel();
+notifyParent({ type: 'theta-building-ready' });
+renderLegend();
+resetCamera(true);
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
